@@ -32,23 +32,41 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
     -o /out/kitandbard ./cmd/kitandbard \
     && chmod 0555 /out/kitandbard
 
+# The inputs of the two helper programs, each checked against its SHA-256 in
+# deploy/helpers/inputs.sha256, and helper-sources.zip, the source archive that goes with
+# every image built from them. Only the first step uses the network. It skips an input
+# that is already in deploy/helpers/inputs/.
+FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff AS helper-inputs
+WORKDIR /src
+COPY LICENSE ./
+COPY deploy/Dockerfile.release deploy/package_helpers.py deploy/
+COPY deploy/helpers deploy/helpers
+RUN python3 deploy/package_helpers.py fetch deploy/helpers/inputs
+RUN --network=none python3 deploy/package_helpers.py sources deploy/helpers/inputs /package
+
+# Compiles LAME and FFmpeg, takes the unchanged upstream 7zz, tests both programs and checks
+# the finished package, all with the network disabled. See deploy/helpers/README.md.
 FROM --platform=$TARGETPLATFORM golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff AS helpers
 ARG TARGETARCH
-WORKDIR /stage
-COPY deploy/fetch_7zip.py deploy/fetch_ffmpeg.py ./
-RUN python3 fetch_7zip.py /helpers "${TARGETARCH}" \
-    && python3 fetch_ffmpeg.py /helpers "${TARGETARCH}" \
-    && chmod 0555 /helpers/7zz /helpers/ffmpeg \
-    && chmod 0444 /helpers/7zip-License.txt /helpers/ffmpeg-LICENSE.txt \
-    && mkdir -p /ffmpeg-runtime \
-    && ldd /helpers/ffmpeg | awk '/=> \// {print $3} $1 ~ /^\// {print $1}' | sort -u | while read -r lib; do \
-         dest="/ffmpeg-runtime$(dirname "$lib")"; \
-         mkdir -p "$dest"; \
-         cp -L "$lib" "/ffmpeg-runtime$lib"; \
-         chmod 0555 "/ffmpeg-runtime$lib"; \
-       done \
-    && cp /etc/ssl/certs/ca-certificates.crt /helpers/ca-certificates.crt \
-    && chmod 0444 /helpers/ca-certificates.crt
+RUN --network=none \
+    --mount=type=bind,from=helper-inputs,source=/src,target=/src \
+    --mount=type=bind,from=helper-inputs,source=/package,target=/package \
+    mkdir /out /helpers \
+    && bash /src/deploy/helpers/build.sh \
+    && bash /src/deploy/helpers/runtime.sh "${TARGETARCH}" /package/sources.sha256 /out \
+    && python3 /src/deploy/package_helpers.py verify \
+         "/out/helpers-linux-${TARGETARCH}.tar.gz" "${TARGETARCH}" /package/sources.sha256 \
+    && tar -xzf "/out/helpers-linux-${TARGETARCH}.tar.gz" -C /helpers \
+    && cp /etc/ssl/certs/ca-certificates.crt /ca-certificates.crt \
+    && chmod 0444 /ca-certificates.crt
+
+# The helper package without the application: the two programs for one platform, the
+# source archive and its digest. Export it with
+#   docker buildx build -f deploy/Dockerfile.release --target helper-package \
+#     --output type=local,dest=helper-package .
+FROM scratch AS helper-package
+COPY --from=helper-inputs /package/ /
+COPY --from=helpers /out/ /
 
 FROM scratch
 ARG KB_VERSION=0.1.0
@@ -58,12 +76,14 @@ LABEL org.opencontainers.image.title="Kit & Bard" \
       org.opencontainers.image.source="${KB_SOURCE_URL}" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.version="${KB_VERSION}"
-COPY --from=helpers /helpers/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=helpers /ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+ENV DATA_DIR=/data AUTH_MODE=admin LISTEN_ADDR=:8080
+# The loader and shared libraries of both helper programs, and under /usr/local/share/ their
+# licence texts, notices, build records and the SHA-256 of the matching helper-sources.zip.
+COPY --from=helpers /helpers/ffmpeg-runtime/ /
 COPY --from=helpers /helpers/7zz /usr/local/bin/7zz
 COPY --from=helpers /helpers/7zip-License.txt /usr/local/share/7zip/License.txt
-ENV DATA_DIR=/data AUTH_MODE=admin LISTEN_ADDR=:8080
 ENV SEVENZIP=/usr/local/bin/7zz
-COPY --from=helpers /ffmpeg-runtime/ /
 COPY --from=helpers /helpers/ffmpeg /usr/local/bin/ffmpeg
 COPY --from=helpers /helpers/ffmpeg-LICENSE.txt /usr/local/share/ffmpeg/LICENSE.txt
 ENV FFMPEG_PATH=/usr/local/bin/ffmpeg

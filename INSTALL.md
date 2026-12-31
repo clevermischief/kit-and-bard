@@ -2,9 +2,36 @@
 
 The container targets Linux on AMD64 and ARM64. You need Docker with Compose, persistent storage, and a browser. Use a new folder for a new installation. For an existing installation, follow [upgrades and recovery](docs/public/operations.md).
 
+## Verify a release
+
+Check a release before the first start and before each upgrade. You need Python 3.11 or newer, OpenSSH and [Cosign 3.1.7](https://github.com/sigstore/cosign/releases/tag/v3.1.7). Stop if any step fails.
+
+1. Get the release signers file from the [release signing key page](https://kitandbard.com/release-key/) and save it as `kitandbard_allowed_signers`. It holds one line: `kitandbard-release`, a space and the public key. Print its fingerprint with `ssh-keygen -l -f kitandbard_allowed_signers` and compare it with the fingerprint in the release notes on GitHub. Do this once, and again if the key ever changes.
+2. Download all files of one release into a new folder, next to the signers file. Check the source archive and unpack it.
+
+   ```sh
+   file=kit-and-bard-0.1.0-src.tar.gz
+   ssh-keygen -Y verify -f kitandbard_allowed_signers -I kitandbard-release \
+     -n release@kitandbard.com -s "$file.sha256.sig" < "$file.sha256" &&
+     sha256sum "$file" | cmp - "$file.sha256" &&
+     tar -xzf "$file"
+   ```
+
+   Use the same command with `file=helper-sources.zip` for the sources of the FFmpeg and 7-Zip programs in the image. Leave out the last line.
+3. Check the image with the verifier from the archive. Use `hub` in place of `ghcr` for Docker Hub. Both hold the same image.
+
+   ```sh
+   python3 -I -B kit-and-bard-0.1.0/deploy/release/verify_image.py ghcr . \
+     --signers kitandbard_allowed_signers --helper-sources helper-sources.zip
+   ```
+
+The verifier reads `cosign.pub`, `cosign.pub.sig`, `release.json`, `release.json.sig` and `image.sigstore.json`. It checks that the release key endorsed the image signing key and the release record, that the registry returns exactly the image the record names for both platforms, and that the image signature covers that image and that record. It then prints the version, the source commit and one line such as `Image ghcr.io/clevermischief/kit-and-bard@sha256:…`. Use that reference as `KB_IMAGE`. On an error it prints `Verification failed. Do not start the image.`
+
+The image signature is a file in the release. It has no entry in a public transparency log and no trusted timestamp, so it does not show when the image was signed. It shows that the holder of the release key endorsed this image for this version and commit.
+
 ## Start the server
 
-For the release candidate, follow the [local build steps](README.md#run-it-locally). If you already have a verified release image, copy [compose.yaml](deploy/public/compose.yaml) and [.env.example](deploy/public/.env.example) into an empty folder. Rename the example to `.env` and set `KB_IMAGE` to the complete reference from the release’s `IMAGE_DIGEST.txt`.
+For the release candidate, follow the [local build steps](README.md#run-it-locally). If you already have a verified release image, copy [compose.yaml](deploy/public/compose.yaml) and [.env.example](deploy/public/.env.example) into an empty folder. Rename the example to `.env` and set `KB_IMAGE` to the pinned reference that the [release check](#verify-a-release) prints for GHCR or Docker Hub.
 
 Keep the folder name stable. Compose uses it to locate the `household` volume, which holds your data and master key. Set these values in `.env` before starting or changing the service.
 

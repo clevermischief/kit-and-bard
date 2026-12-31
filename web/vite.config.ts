@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import tailwindcss from "@tailwindcss/vite";
@@ -56,9 +57,37 @@ function preloadFonts(): Plugin {
   };
 }
 
+// The app serves the license text of every package it is built from, in
+// public/legal/third-party-web.txt. A package the build loads without a text there stops it.
+function licenseTexts(): Plugin {
+  return {
+    name: "kb-license-texts",
+    apply: "build",
+    generateBundle() {
+      const texts = readFileSync(
+        new URL("./public/legal/third-party-web.txt", import.meta.url),
+        "utf8",
+      );
+      const listed = new Set(Array.from(texts.matchAll(/^npm package: (\S+) /gm), (row) => row[1]));
+      const missing = new Set<string>();
+      for (const id of this.getModuleIds()) {
+        const name = /.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//.exec(id)?.[1];
+        if (name && !listed.has(name)) missing.add(name);
+      }
+      if (missing.size > 0) {
+        this.error(
+          `No license text for ${[...missing].sort().join(", ")}. Add each name to NPM_PACKAGES ` +
+            `in deploy/dependency_notices.py and run "python deploy/dependency_notices.py write".`,
+        );
+      }
+    },
+  };
+}
+
 export default defineConfig({
   plugins: [
     installManifests(),
+    licenseTexts(),
     preloadFonts(),
     paraglideVitePlugin({
       project: "./project.inlang",

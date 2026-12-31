@@ -1,8 +1,8 @@
 name: Release
 
-# Gated release pipeline:
-# - Manual workflow_dispatch defaults to dry-run (publish=false).
-# - Publishing requires explicit approval via the protected "release" GitHub environment.
+# A build-and-test check for a release candidate. It publishes nothing and signs nothing:
+# no registry sign-in, no image push, no signature and no GitHub release. A maintainer
+# builds, signs and publishes a release by hand as RELEASING.md describes.
 on:
   workflow_dispatch:
     inputs:
@@ -10,21 +10,11 @@ on:
         description: "Semantic version without leading v (for example 0.1.0)"
         required: true
         type: string
-      publish:
-        description: "Push signed multi-arch image and GitHub Release (requires release environment approval)"
-        required: false
-        default: false
-        type: boolean
-  push:
-    tags:
-      - "v*.*.*"
 
 permissions:
   contents: read
 
 env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: clevermischief/kit-and-bard
   SOURCE_URL: https://github.com/clevermischief/kit-and-bard
 
 jobs:
@@ -33,8 +23,6 @@ jobs:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.ver.outputs.version }}
-      minor: ${{ steps.ver.outputs.minor }}
-      should_publish: ${{ steps.ver.outputs.should_publish }}
     steps:
       - uses: actions/checkout@v4
       - name: Require an exported source tree
@@ -43,34 +31,24 @@ jobs:
             echo "Select a clean public source commit before creating release artifacts." >&2
             exit 1
           fi
+      - name: Check the helper recipe, input pins and notices offline
+        run: python3 -B -m unittest discover -s deploy -p "test_*.py"
+      - name: Check the release signing and verification tools offline
+        run: python3 -B -m unittest discover -s deploy/release -p "test_*.py"
       - id: ver
         shell: bash
         env:
           REQUESTED_VERSION: ${{ inputs.version }}
-          REQUESTED_PUBLISH: ${{ inputs.publish }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            VERSION="$REQUESTED_VERSION"
-            SHOULD_PUBLISH="$REQUESTED_PUBLISH"
-          else
-            VERSION="${GITHUB_REF_NAME#v}"
-            SHOULD_PUBLISH="true"
-          fi
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "Invalid semantic version: $VERSION" >&2
+          if ! [[ "$REQUESTED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid semantic version: $REQUESTED_VERSION" >&2
             exit 1
           fi
-          MINOR="${VERSION%.*}"
-          if [[ "$VERSION" == *-* ]]; then MINOR="$VERSION"; fi
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "minor=$MINOR" >> "$GITHUB_OUTPUT"
-          echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
-      - name: Create deterministic source archive
+          echo "version=$REQUESTED_VERSION" >> "$GITHUB_OUTPUT"
+      - name: Create the source archive with the release recipe
         run: |
-          mkdir -p dist
-          git archive --format=tar.gz --prefix="kit-and-bard-${{ steps.ver.outputs.version }}/" \
-            -o "dist/kit-and-bard-${{ steps.ver.outputs.version }}-src.tar.gz" HEAD
-          (cd dist && sha256sum "kit-and-bard-${{ steps.ver.outputs.version }}-src.tar.gz" > SHA256SUMS.txt)
+          python3 -B deploy/release/downloads.py source \
+            "${{ steps.ver.outputs.version }}" "$(git rev-parse HEAD)" dist
       - uses: actions/upload-artifact@v4
         with:
           name: release-source
@@ -99,6 +77,22 @@ jobs:
           build-args: |
             KB_VERSION=${{ needs.prepare.outputs.version }}
             KB_SOURCE_URL=${{ env.SOURCE_URL }}
+      - name: Compare the helper source archive with the digest in the image
+        run: |
+          docker buildx build --file deploy/Dockerfile.release --platform linux/${{ matrix.arch }} \
+            --target helper-package --output type=local,dest=helper-package .
+          (cd helper-package && sha256sum -c sources.sha256)
+          cid=$(docker create --platform linux/${{ matrix.arch }} kitandbard-smoke:${{ matrix.arch }})
+          docker cp "$cid:/usr/local/share/helpers/sources.sha256" image-sources.sha256
+          docker rm "$cid" >/dev/null
+          cmp image-sources.sha256 helper-package/sources.sha256
+      - if: matrix.arch == 'amd64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-helper-sources
+          path: |
+            helper-package/helper-sources.zip
+            helper-package/sources.sha256
       - name: Smoke-test binary, 7-Zip, FFmpeg, and module modes
         run: |
           actual=$(docker run --rm --platform linux/${{ matrix.arch }} kitandbard-smoke:${{ matrix.arch }} --version)
@@ -123,77 +117,3 @@ jobs:
               exit 1
             fi
           done
-
-  publish:
-    name: Publish signed multi-arch release
-    needs: [prepare, verify-images]
-    if: needs.prepare.outputs.should_publish == 'true'
-    environment: release
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      packages: write
-      id-token: write
-      attestations: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-source
-          path: dist
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ${{ env.REGISTRY }}
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - id: build
-        name: Build and push multi-arch image
-        uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: deploy/Dockerfile.release
-          platforms: linux/amd64,linux/arm64
-          push: true
-          sbom: true
-          provenance: mode=max
-          tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.minor }}
-          build-args: |
-            KB_VERSION=${{ needs.prepare.outputs.version }}
-            KB_SOURCE_URL=${{ env.SOURCE_URL }}
-      - name: Install cosign
-        uses: sigstore/cosign-installer@v3
-      - name: Sign multi-arch manifest digest with cosign
-        env:
-          IMAGE_REF: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
-        run: cosign sign --yes "$IMAGE_REF"
-      - name: Generate SPDX SBOM for source tree
-        uses: anchore/sbom-action@v0
-        with:
-          path: .
-          format: spdx-json
-          output-file: dist/kit-and-bard-${{ needs.prepare.outputs.version }}.spdx.json
-      - name: Update SHA256SUMS.txt
-        working-directory: dist
-        run: |
-          echo "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}@${{ steps.build.outputs.digest }}" > IMAGE_DIGEST.txt
-          sha256sum "kit-and-bard-${{ needs.prepare.outputs.version }}-src.tar.gz" \
-            "kit-and-bard-${{ needs.prepare.outputs.version }}.spdx.json" \
-            IMAGE_DIGEST.txt > SHA256SUMS.txt
-      - name: Attest release artifacts
-        uses: actions/attest-build-provenance@v2
-        with:
-          subject-path: "dist/*"
-      - name: Create GitHub Release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: v${{ needs.prepare.outputs.version }}
-        run: |
-          flags=()
-          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
-          gh release create "$TAG" "${flags[@]}" dist/* \
-            --title "Kit & Bard ${{ needs.prepare.outputs.version }}" \
-            --notes "Release ${{ needs.prepare.outputs.version }} (Players 0.1.0, Studio 0.1.0 Preview, Herald API v1). Image digest: \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}\`."

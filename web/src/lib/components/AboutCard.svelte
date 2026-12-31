@@ -22,6 +22,19 @@
       {m.about_source_link()}
     </a>
   </p>
+  <!-- Both files are part of this installation, so they open without the internet. -->
+  <ul class="licenses">
+    <li>
+      <a href="/legal/third-party-server.txt" target="_blank" rel="noopener">
+        {m.about_licenses_server()}
+      </a>
+    </li>
+    <li>
+      <a href="/legal/third-party-web.txt" target="_blank" rel="noopener">
+        {m.about_licenses_web()}
+      </a>
+    </li>
+  </ul>
 </section>
 
 <style>
@@ -47,10 +60,16 @@
     font-size: 0.85rem;
     color: var(--text-secondary);
   }
-  .source {
+  .source,
+  .licenses {
     font-size: 0.875rem;
   }
-  .source a {
+  .licenses {
+    display: grid;
+    list-style: none;
+  }
+  .source a,
+  .licenses a {
     display: inline-flex;
     align-items: center;
     min-height: var(--hit-target);

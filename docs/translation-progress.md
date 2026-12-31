@@ -2,18 +2,18 @@
 # Translation progress
 
 Source: English (United States), `en-US`. Existing English catalog filenames remain `en.json`.
-This report covers 3478 web and 22 server messages.
+This report covers 3480 web and 22 server messages.
 Planned locales are not shipped or selectable. Public contributions are not open.
 
 | Locale | Status | Current coverage | Human draft | Generative AI draft | Translation engine draft | Unknown draft | Human reviewed | Outdated |
 | :-- | :-- | :-- | --: | --: | --: | --: | :-- | --: |
-| en-US | source | 3500/3500 (100%) | — | — | — | — | Not asserted | 0 |
-| fr-FR | planned | 0/3500 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3500 | 0 |
-| fr-CA | planned | 0/3500 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3500 | 0 |
-| es-ES | planned | 0/3500 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3500 | 0 |
-| es-US | planned | 0/3500 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3500 | 0 |
-| nl-NL | planned | 0/3500 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3500 | 0 |
-| nl-BE | planned | 0/3500 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3500 | 0 |
+| en-US | source | 3502/3502 (100%) | — | — | — | — | Not asserted | 0 |
+| fr-FR | planned | 0/3502 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3502 | 0 |
+| fr-CA | planned | 0/3502 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3502 | 0 |
+| es-ES | planned | 0/3502 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3502 | 0 |
+| es-US | planned | 0/3502 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3502 | 0 |
+| nl-NL | planned | 0/3502 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3502 | 0 |
+| nl-BE | planned | 0/3502 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0 (0%) | 0/3502 | 0 |
 
 Draft origins partition **current translated messages**, not words or contributor effort.
 Origin percentages use current translated messages as their denominator.
@@ -36,7 +36,7 @@ Edits keep the AI origin. A human rewrite counts as a replacement only when
 linked to its earlier AI draft. Approving unchanged text only adds review credit.
 These counts describe current messages. A draft can have several editors and still count once.
 
-Context: 1560 documented messages, 2 with source-current screenshots,
+Context: 1562 documented messages, 2 with source-current screenshots,
 216 glossary concepts. Missing screenshots are work remaining, not verified visual coverage.
 
 ## Glossary terms (separate from interface coverage)

@@ -65,6 +65,9 @@ linters:
           msg: log with log/slog
   exclusions:
     generated: lax
+    # Installed npm packages are not this project's code. One of them ships Go files.
+    paths:
+      - ^web/node_modules/
     rules:
       # Table-driven test data and synthetic test fixtures may run long or use test secrets/PRNGs.
       - path: _test\.go
@@ -79,3 +82,6 @@ formatters:
   enable:
     - gofmt
     - goimports
+  exclusions:
+    paths:
+      - ^web/node_modules/

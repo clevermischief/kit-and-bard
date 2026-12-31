@@ -120,6 +120,21 @@ func TestAssetsAreImmutableAndHeadersSet(t *testing.T) {
 	}
 }
 
+// Settings links to the license texts of the software the app is built from. They are files of
+// the built app, so each must arrive as the text itself and never as the page.
+func TestLicenseTextsAreServedAsPlainText(t *testing.T) {
+	files := builtApp()
+	files["legal/third-party-server.txt"] = &fstest.MapFile{Data: []byte("MIT License\n")}
+	srv := newTestServer(t, files)
+	rec, body := get(t, srv, http.MethodGet, "/legal/third-party-server.txt")
+	if rec.Code != http.StatusOK || body != "MIT License\n" || !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/plain") {
+		t.Fatalf("license text: %d %q %q", rec.Code, rec.Header().Get("Content-Type"), body)
+	}
+	if rec, _ := get(t, srv, http.MethodGet, "/legal/third-party-web.txt"); rec.Code != http.StatusNotFound {
+		t.Fatalf("a text the build does not hold: got %d", rec.Code)
+	}
+}
+
 func TestHeraldReferenceIsASeparateDocument(t *testing.T) {
 	files := builtApp()
 	files["docs/api.html"] = &fstest.MapFile{Data: []byte("<title>Herald API</title>")}

@@ -96,3 +96,6 @@ jobs:
         uses: gitleaks/gitleaks-action@v2
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The allowlist in .gitleaks.toml uses the [[allowlists]] form. The version this
+          # action installs by default ignores it and reports the synthetic test keys.
+          GITLEAKS_VERSION: "8.30.1"

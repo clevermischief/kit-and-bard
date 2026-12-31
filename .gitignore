@@ -18,3 +18,4 @@ web/src/lib/paraglide/
 .worktrees/
 .tmp/
 /crates/card-scan-wasm/target/
+deploy/helpers/inputs/

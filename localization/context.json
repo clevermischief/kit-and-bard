@@ -13169,6 +13169,24 @@
       ],
       "screenshots": []
     },
+    "web.about_licenses_server": {
+      "description": "Link in the About section. It opens a plain-text file, served by this installation, with the license texts of the software from other projects that the server program is built from. License means the terms a piece of software is shared under.",
+      "glossary": [
+        "server"
+      ],
+      "locations": [
+        "web/src/lib/components/AboutCard.svelte"
+      ],
+      "screenshots": []
+    },
+    "web.about_licenses_web": {
+      "description": "Link in the About section. It opens a plain-text file, served by this installation, with the license texts of the software from other projects that the pages in the browser are built from. Web app means the part of Kit & Bard that runs in the browser.",
+      "glossary": [],
+      "locations": [
+        "web/src/lib/components/AboutCard.svelte"
+      ],
+      "screenshots": []
+    },
     "web.support_summary_heading": {
       "description": "Heading for the sanitized copyable support summary panel in Settings › Server and Status › Technical details.",
       "glossary": [],

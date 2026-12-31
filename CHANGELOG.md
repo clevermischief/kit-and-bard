@@ -35,7 +35,9 @@ First public release target: **Players `0.1.0`** (daily driver), **Studio `0.1.0
 - Plain LAN HTTP browser support when `PUBLIC_URL` is configured explicitly to a private-LAN HTTP origin (using paste-back Yoto OAuth callback), alongside proxied HTTPS origins and `PUBLIC_ALIASES`.
 - Privacy & Data Management: **Settings › Privacy and your data** (live counts, retention, outbound destinations, pre-sign-in sheet), **Settings › Delete and reset** (selective delete for Listening History/Battery/Cover cache, Forget a player, local per-module Yoto disconnect with callback fencing, and typed-phrase Yoto-data reset + offline `kitandbard reset-data` CLI keeping local Kit & Bard accounts).
 - Plain ZIP and encrypted 7z (`7zz`) Settings backups, portable JSON instance export, sanitized plain-text Support summary, and About card with build version and corresponding source link.
-- Multi-arch Linux container packaging (`linux/amd64` and `linux/arm64`) for `ghcr.io/clevermischief/kit-and-bard`.
+- The About card links to the license texts of the Go modules and npm packages the app is built from. The app serves them under `/legal/`.
+- Multi-arch Linux container packaging (`linux/amd64` and `linux/arm64`) for `ghcr.io/clevermischief/kit-and-bard` and Docker Hub (`docker.io/clevermischief/kit-and-bard`).
+- The image's FFmpeg and 7-Zip come from SHA-256-pinned inputs, with their licence texts and notices under `/usr/local/share/`. Each release includes `helper-sources.zip` with their source, and the image records that archive's SHA-256.
 
 ### Upgrade & compatibility notes
 

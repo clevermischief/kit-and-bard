@@ -14,8 +14,31 @@ does not replace any third-party license terms; preserve all required notices wh
   for Resource Limited Devices* (<https://arxiv.org/abs/2108.08380>).
 - **Pixel Lab evaluation corpus** (`web/testdata/pixel-cc/`): seven photographs from Wikimedia
   Commons and five OpenMoji illustrations. `web/testdata/pixel-cc/manifest.json` records creators,
-  sources, licenses (`CC BY 4.0` / `CC BY-SA`), and transformations. Preserve these credits with
-  exported test fixtures.
+  sources, licenses and transformations: two photographs under `CC BY 2.0`, three under
+  `CC BY-SA 3.0`, two under `CC BY-SA 4.0`, and the five illustrations under `CC BY-SA 4.0`.
+  Preserve these credits with exported test fixtures.
+- **Common-password list** (`internal/backup/common-passwords.txt`, compiled into the server):
+  passwords of 15 to 128 characters from two files of
+  [SecLists](https://github.com/danielmiessler/SecLists), under the
+  [MIT License](legal/licenses/SecLists-MIT.txt).
+
+## License texts
+
+Two tracked files hold the full license texts, and every build of the app serves them. Settings
+links to both.
+
+- [`web/public/legal/third-party-server.txt`](web/public/legal/third-party-server.txt), served at
+  `/legal/third-party-server.txt`: the Go release, every module in `go.mod` and the
+  common-password list.
+- [`web/public/legal/third-party-web.txt`](web/public/legal/third-party-web.txt), served at
+  `/legal/third-party-web.txt`: every npm package the web build takes code, styles or fonts
+  from, and the card-scan pattern table.
+
+After a change to `go.mod` or `web/package-lock.json`, run
+`python deploy/dependency_notices.py write`. It copies each text from the Go module cache, the
+Go release and `web/node_modules`, and downloads nothing. `python deploy/dependency_notices.py check`
+and `deploy/test_dependency_notices.py` fail when a pinned version has no text in these files
+or no row below. The web build stops when it loads a package that has no text.
 
 ## Go application dependencies (`go.mod`, Go `1.26.12`)
 
@@ -53,18 +76,54 @@ does not replace any third-party license terms; preserve all required notices wh
 | `@internationalized/date` | `3.12.4` | Apache-2.0 |
 | `bits-ui` | `2.20.0` | MIT (includes transitive `svelte-toolbelt` / `@floating-ui/dom`, MIT) |
 | `svelte` | `5.57.2` | MIT |
-| `@inlang/paraglide-js` | `2.29.1` | Apache-2.0 / MIT (generated message runtime) |
+| `@inlang/paraglide-js` | `2.29.1` | MIT (generated message runtime) |
 | `tailwindcss` | `4.3.3` | MIT |
 | `swagger-ui-dist` | `5.35.1` | Apache-2.0 (bundled for `/docs/api.html`) |
+| `@floating-ui/core` | `1.8.0` | MIT (loaded through `bits-ui`) |
+| `@floating-ui/dom` | `1.8.0` | MIT (loaded through `bits-ui`) |
+| `@floating-ui/utils` | `0.2.12` | MIT (loaded through `bits-ui`) |
+| `clsx` | `2.1.1` | MIT (loaded through `svelte`) |
+| `esm-env` | `1.2.2` | MIT (loaded through `svelte`) |
+| `inline-style-parser` | `0.2.7` | MIT (loaded through `bits-ui`) |
+| `runed` | `0.35.1` | MIT (loaded through `bits-ui`) |
+| `style-to-object` | `1.0.14` | MIT (loaded through `bits-ui`) |
+| `svelte-toolbelt` | `0.10.6` | MIT text in its `LICENSE` file; its package metadata names no license (loaded through `bits-ui`) |
+| `tabbable` | `6.5.0` | MIT (loaded through `bits-ui`) |
+| `vite` | `8.4.4` | MIT (the build tool; its preload helper is part of the bundle) |
 
-## Container runtime helpers (`deploy/Dockerfile.release` & `deploy/Dockerfile`)
+## Container helper programs
 
-Kit & Bard executes both helper binaries as separate subprocesses and never links them:
+Kit & Bard runs both helper programs as separate processes and never links them.
 
-- **7-Zip (`7zzs`)** `26.05` (`deploy/fetch_7zip.py`, `amd64` + `arm64`): GNU LGPL-2.1-or-later
-  (with unRAR/BSD-3-Clause components as listed in upstream `License.txt`). Shipped inside the
-  container at `/usr/local/share/7zip/License.txt`.
+### Release image (`deploy/Dockerfile.release`, `linux/amd64` and `linux/arm64`)
+
+The image build makes both programs from the inputs listed with their SHA-256 in
+`deploy/helpers/inputs.sha256`. [The recipe](deploy/helpers/README.md) describes each step.
+
+| Component | In the image | Notices in the image |
+| :-- | :-- | :-- |
+| FFmpeg 8.1.4 | `/usr/local/bin/ffmpeg`, compiled from the unmodified release by `deploy/helpers/build.sh`, with only the audio formats and filters Studio uses. Its build configuration reports the licence as "LGPL version 2.1 or later". | `/usr/local/share/ffmpeg/`: `LICENSE.txt`, `LICENSE.md`, `CREDITS` and the build configuration |
+| LAME 3.100 | `libmp3lame.so.0`, compiled from the unmodified release and loaded by FFmpeg as a shared library | `/usr/local/share/helpers/`: `LAME-COPYING`, `LAME-LICENSE`, `LAME-copyright` |
+| 7-Zip 26.05 | `/usr/local/bin/7zz`, the unchanged program from the official Linux archive | `/usr/local/share/7zip/`: `License.txt`, `copying.txt`, `unRarLicense.txt` |
+| Debian glibc `2.36-9+deb12u14` | The loader and the shared C libraries both programs load, copied from the pinned Debian builder image | `/usr/local/share/helpers/`: `glibc-copyright` and the GNU licence texts |
+| Debian gcc-12 `12.2.0-14+deb12u1` | `libgcc_s.so.1` and `libstdc++.so.6`, copied from the same builder image | `/usr/local/share/helpers/`: `GCC-copyright` and the GNU licence texts |
+
+`/usr/local/share/helpers/NOTICE.md` in the image lists these components. `sources.sha256`
+beside it holds the SHA-256 of `helper-sources.zip`. That archive holds the source of all
+five components, the Debian patches and the build scripts. Each release includes it as a
+signed download. The release record names its SHA-256, and the release tools stop when the
+digest in an image differs from that archive.
+
+The image also holds the CA certificates of the builder image's Debian `ca-certificates`
+package at `/etc/ssl/certs/ca-certificates.crt`.
+
+### Development image recipe (`deploy/Dockerfile`)
+
+`deploy/Dockerfile` takes downloaded programs. The release workflow does not use it.
+
+- **7-Zip (`7zzs`)** `26.05` (`deploy/fetch_7zip.py`, `amd64` + `arm64`): the static program
+  from the official Linux archive, with the upstream `License.txt`.
 - **FFmpeg (LGPL build with `libmp3lame`)** `n8.1.3-1018-g945159fc5b` (`deploy/fetch_ffmpeg.py`,
-  `amd64` + `arm64`, built without `--enable-gpl`): GNU LGPL-2.1-or-later. Shipped inside the
-  container at `/usr/local/share/ffmpeg/LICENSE.txt`, alongside target-architecture Debian bookworm
-  `glibc` shared libraries (`LGPL-2.1-or-later`) and CA certificates (`ca-certificates.crt`).
+  `amd64` + `arm64`, built without `--enable-gpl`): a build from the FFmpeg-Builds project,
+  with its `LICENSE.txt`. The recipe also takes the loader and the glibc libraries this
+  program loads from its build image.

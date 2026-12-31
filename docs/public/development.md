@@ -39,7 +39,7 @@ All automated tests run completely offline using local fakes, replay fixtures, a
 
 ## Building multi-arch container images
 
-`deploy/Dockerfile.release` builds self-contained `scratch` images for `linux/amd64` and `linux/arm64` containing the static `kitandbard` binary, CA certificates, and SHA-256-verified `7zz` and `ffmpeg` helpers with their licenses:
+`deploy/Dockerfile.release` builds self-contained `scratch` images for `linux/amd64` and `linux/arm64` containing the static `kitandbard` binary, CA certificates, and the `7zz` and `ffmpeg` helpers with their runtime libraries, licenses and notices. The build downloads the helper inputs, checks each SHA-256, and compiles FFmpeg and LAME with the network disabled. The compile adds build time, most of all for an emulated platform. See the [helper recipe](../../deploy/helpers/README.md).
 
 ```bash
 docker buildx build --platform linux/amd64,linux/arm64 \

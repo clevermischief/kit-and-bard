@@ -1,0 +1,11 @@
+8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac  https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
+ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e  https://deb.debian.org/debian/pool/main/l/lame/lame_3.100.orig.tar.gz
+0b6080b8c3e7a579161d2d495224c0e51c467576cb4c7048b0ab485ef44cc22e  https://github.com/ip7z/7zip/releases/download/26.05/7z2605-src.tar.xz
+22cf82fcc6eb7474f1d5bb4f02c0f8ebd573a718089d6833dc30f8350a3b232e  https://github.com/ip7z/7zip/releases/download/26.05/7z2605-linux-x64.tar.xz
+0b71f6cfc34669b3bf69f2347efd3429f77020665003a13b9cdc53b784270421  https://github.com/ip7z/7zip/releases/download/26.05/7z2605-linux-arm64.tar.xz
+a543c02070d46ccaf866957efd13f10c924daa74c86a90a0254db09a92a708ee  https://deb.debian.org/debian/pool/main/g/glibc/glibc_2.36.orig.tar.xz
+cf4ac9cd98185452cae3ef34e2e4ee12753e3d93fd0c62c61396d4a47eec902f  https://deb.debian.org/debian/pool/main/g/glibc/glibc_2.36-9+deb12u14.debian.tar.xz
+cfe1f0b8dc1fa211ce5a45b3725cc38b29f88667f1140ebdca6de35cf9c6f1fd  https://deb.debian.org/debian/pool/main/g/glibc/glibc_2.36-9+deb12u14.dsc
+b8298be16aeeb96a889c6afed0a8e2241b47452e89cc81fe65ea849d5c740fcb  https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0.orig.tar.gz
+59f7f7763a0c355e3f27ff9e7ac80d06382b29939361a87e7b139226bfe7402e  https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1.debian.tar.xz
+3aed0b189189c744dc9f4b74798a51d3e512ea85e492568db788a927c88e20ba  https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1.dsc

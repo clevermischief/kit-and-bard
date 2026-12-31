@@ -5,3 +5,6 @@
 *.png binary
 *.mp3 binary
 *.gif binary
+# Licence texts of other projects, copied as they are. Their trailing spaces stay.
+web/public/legal/third-party-server.txt -whitespace
+web/public/legal/third-party-web.txt -whitespace

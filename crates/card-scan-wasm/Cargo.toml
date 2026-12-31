@@ -2,7 +2,8 @@
 name = "card-scan-wasm"
 version = "0.1.0"
 edition = "2024"
-# Crate carries Apache-2.0 TEBLID-256 table from OpenCV contrib; repository-wide license remains undecided.
+# This crate carries the Apache-2.0 TEBLID-256 table from OpenCV contrib and is Apache-2.0 itself.
+# The rest of the repository is AGPL-3.0-only.
 license = "Apache-2.0"
 
 [lib]
