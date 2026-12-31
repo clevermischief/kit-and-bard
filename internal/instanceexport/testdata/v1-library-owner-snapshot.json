@@ -1,0 +1,63 @@
+{
+  "manifest": {
+    "format": "kit-and-bard.instance-export",
+    "format_version": 1,
+    "app_version": "fixture",
+    "edition": "community",
+    "household": "default",
+    "scope": "data",
+    "enabled_modules": [
+      "shared"
+    ],
+    "snapshot_started_at": 1000,
+    "snapshot_completed_at": 1010,
+    "consistency": "independent-owner-sqlite-read-transactions",
+    "sections": [
+      {
+        "id": "shared.card_preferences",
+        "module": "shared",
+        "kind": "settings",
+        "schema_version": 2,
+        "status": "not_selected",
+        "rows": 0,
+        "bytes": 0,
+        "sha256": ""
+      },
+      {
+        "id": "shared.library",
+        "module": "shared",
+        "kind": "data",
+        "schema_version": 1,
+        "status": "included",
+        "rows": 0,
+        "bytes": 2,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    ],
+    "omissions": [
+      "hidden-and-inactive-players-in-all-sections",
+      "removed-library-card-preferences",
+      "credentials-sessions-and-keys",
+      "deployment-and-security-environment",
+      "unknown-settings",
+      "raw-databases-config-snapshots-and-undo-journals",
+      "audio-artwork-and-provider-urls",
+      "cached-card-bodies-and-last-played-metadata",
+      "browser-local-preferences",
+      "unimplemented-studio-and-routines",
+      "unsaved-and-not-yet-flushed-observations",
+      "battery-card-and-playback-context",
+      "connected-services-addresses-and-keys"
+    ],
+    "owner_snapshots": [
+      {
+        "owner": "shared",
+        "started_at": 1001,
+        "completed_at": 1009
+      }
+    ]
+  },
+  "sections": {
+    "shared.library": []
+  }
+}

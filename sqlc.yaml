@@ -1,0 +1,85 @@
+version: "2"
+sql:
+  - engine: sqlite
+    schema: internal/storage/migrations/tenant
+    queries: internal/storage/queries
+    gen:
+      go:
+        package: tenantdb
+        out: internal/storage/tenantdb
+        sql_package: database/sql
+  - engine: sqlite
+    schema: internal/storage/migrations/tenant
+    queries: internal/storage/separationqueries/source.sql
+    gen:
+      go:
+        package: cutoverdb
+        out: internal/storage/cutoverdb
+        sql_package: database/sql
+  - engine: sqlite
+    schema: internal/storage/migrations/foundation
+    queries:
+      - internal/storage/separationqueries/foundation
+      - internal/storage/queries/auth.sql
+      - internal/storage/queries/checkin.sql
+      - internal/storage/queries/oauth_settings.sql
+    gen:
+      go:
+        package: foundationdb
+        out: internal/storage/foundationdb
+        sql_package: database/sql
+  - engine: sqlite
+    schema: internal/storage/migrations/account
+    queries:
+      - internal/storage/separationqueries/account
+      - internal/storage/queries/accounts.sql
+    gen:
+      go:
+        package: accountdb
+        out: internal/storage/accountdb
+        sql_package: database/sql
+  - engine: sqlite
+    schema: internal/storage/migrations/library
+    queries:
+      - internal/storage/separationqueries/library
+      - internal/storage/queries/card_annotations.sql
+      - internal/storage/queries/card_photos.sql
+      - internal/storage/queries/card_details.sql
+      - internal/storage/queries/card_relationships.sql
+      - internal/storage/queries/privacy_library.sql
+    gen:
+      go:
+        package: librarydb
+        out: internal/storage/librarydb
+        sql_package: database/sql
+  - engine: sqlite
+    schema: internal/storage/migrations/players
+    queries:
+      - internal/storage/separationqueries/players
+      - internal/storage/queries/players.sql
+      - internal/storage/queries/card_titles.sql
+      - internal/storage/queries/history.sql
+      - internal/storage/queries/battery.sql
+      - internal/storage/queries/settings.sql
+      - internal/storage/queries/notifications.sql
+      - internal/storage/queries/routines.sql
+      - internal/storage/queries/listeners.sql
+      - internal/storage/queries/history_listeners.sql
+      - internal/storage/queries/api_keys.sql
+      - internal/storage/queries/commands.sql
+      - internal/storage/queries/listening.sql
+      - internal/storage/queries/privacy_players.sql
+    gen:
+      go:
+        package: playersdb
+        out: internal/storage/playersdb
+        sql_package: database/sql
+  - engine: sqlite
+    schema: internal/storage/migrations/studio
+    queries:
+      - internal/storage/studioqueries
+    gen:
+      go:
+        package: studiodb
+        out: internal/storage/studiodb
+        sql_package: database/sql

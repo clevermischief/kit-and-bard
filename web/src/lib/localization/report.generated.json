@@ -1,0 +1,247 @@
+{
+  "schemaVersion": 1,
+  "sourceLocale": "en-US",
+  "contributionsOpen": false,
+  "sourceRevision": "ae973b66a2a2b63d077c1e27126ecda63bb0c8f2d31dd41ea080d2b011aba56b",
+  "catalogs": [
+    {
+      "id": "web",
+      "total": 3478
+    },
+    {
+      "id": "server",
+      "total": 22
+    }
+  ],
+  "locales": [
+    {
+      "locale": "en-US",
+      "catalogLocale": "en",
+      "status": "source",
+      "total": 3500,
+      "translated": 3500,
+      "current": 3500,
+      "outdated": 0,
+      "missing": 0,
+      "reviewed": 0,
+      "aiEdited": 0,
+      "aiReplaced": 0,
+      "origins": {
+        "human": 0,
+        "ai": 0,
+        "machine": 0,
+        "unknown": 0
+      },
+      "actors": []
+    },
+    {
+      "locale": "fr-FR",
+      "catalogLocale": "fr-FR",
+      "status": "planned",
+      "total": 3500,
+      "translated": 0,
+      "current": 0,
+      "outdated": 0,
+      "missing": 3500,
+      "reviewed": 0,
+      "aiEdited": 0,
+      "aiReplaced": 0,
+      "origins": {
+        "human": 0,
+        "ai": 0,
+        "machine": 0,
+        "unknown": 0
+      },
+      "actors": []
+    },
+    {
+      "locale": "fr-CA",
+      "catalogLocale": "fr-CA",
+      "status": "planned",
+      "total": 3500,
+      "translated": 0,
+      "current": 0,
+      "outdated": 0,
+      "missing": 3500,
+      "reviewed": 0,
+      "aiEdited": 0,
+      "aiReplaced": 0,
+      "origins": {
+        "human": 0,
+        "ai": 0,
+        "machine": 0,
+        "unknown": 0
+      },
+      "actors": []
+    },
+    {
+      "locale": "es-ES",
+      "catalogLocale": "es-ES",
+      "status": "planned",
+      "total": 3500,
+      "translated": 0,
+      "current": 0,
+      "outdated": 0,
+      "missing": 3500,
+      "reviewed": 0,
+      "aiEdited": 0,
+      "aiReplaced": 0,
+      "origins": {
+        "human": 0,
+        "ai": 0,
+        "machine": 0,
+        "unknown": 0
+      },
+      "actors": []
+    },
+    {
+      "locale": "es-US",
+      "catalogLocale": "es-US",
+      "status": "planned",
+      "total": 3500,
+      "translated": 0,
+      "current": 0,
+      "outdated": 0,
+      "missing": 3500,
+      "reviewed": 0,
+      "aiEdited": 0,
+      "aiReplaced": 0,
+      "origins": {
+        "human": 0,
+        "ai": 0,
+        "machine": 0,
+        "unknown": 0
+      },
+      "actors": []
+    },
+    {
+      "locale": "nl-NL",
+      "catalogLocale": "nl-NL",
+      "status": "planned",
+      "total": 3500,
+      "translated": 0,
+      "current": 0,
+      "outdated": 0,
+      "missing": 3500,
+      "reviewed": 0,
+      "aiEdited": 0,
+      "aiReplaced": 0,
+      "origins": {
+        "human": 0,
+        "ai": 0,
+        "machine": 0,
+        "unknown": 0
+      },
+      "actors": []
+    },
+    {
+      "locale": "nl-BE",
+      "catalogLocale": "nl-BE",
+      "status": "planned",
+      "total": 3500,
+      "translated": 0,
+      "current": 0,
+      "outdated": 0,
+      "missing": 3500,
+      "reviewed": 0,
+      "aiEdited": 0,
+      "aiReplaced": 0,
+      "origins": {
+        "human": 0,
+        "ai": 0,
+        "machine": 0,
+        "unknown": 0
+      },
+      "actors": []
+    }
+  ],
+  "glossary": {
+    "revision": "2026-12-23.1",
+    "total": 216,
+    "locales": [
+      {
+        "locale": "fr-FR",
+        "current": 167,
+        "reviewed": 0,
+        "missing": 48,
+        "outdated": 1,
+        "origins": {
+          "human": 0,
+          "ai": 167,
+          "machine": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "locale": "fr-CA",
+        "current": 167,
+        "reviewed": 0,
+        "missing": 48,
+        "outdated": 1,
+        "origins": {
+          "human": 0,
+          "ai": 167,
+          "machine": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "locale": "es-ES",
+        "current": 167,
+        "reviewed": 0,
+        "missing": 48,
+        "outdated": 1,
+        "origins": {
+          "human": 0,
+          "ai": 167,
+          "machine": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "locale": "es-US",
+        "current": 167,
+        "reviewed": 0,
+        "missing": 48,
+        "outdated": 1,
+        "origins": {
+          "human": 0,
+          "ai": 167,
+          "machine": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "locale": "nl-NL",
+        "current": 167,
+        "reviewed": 0,
+        "missing": 48,
+        "outdated": 1,
+        "origins": {
+          "human": 0,
+          "ai": 167,
+          "machine": 0,
+          "unknown": 0
+        }
+      },
+      {
+        "locale": "nl-BE",
+        "current": 167,
+        "reviewed": 0,
+        "missing": 48,
+        "outdated": 1,
+        "origins": {
+          "human": 0,
+          "ai": 167,
+          "machine": 0,
+          "unknown": 0
+        }
+      }
+    ]
+  },
+  "context": {
+    "documented": 1560,
+    "illustrated": 2,
+    "glossaryTerms": 216
+  }
+}

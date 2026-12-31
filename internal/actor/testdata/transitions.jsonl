@@ -1,0 +1,8 @@
+{"at":1800000000,"kind":"data/status","device":"dev-sample-a","payload":{"status":{"productType":"minie","batteryLevel":50,"charging":0,"activeCard":"sample-card-a","cardInserted":1,"playingStatus":5,"userVolume":25}}}
+{"at":1800000001,"kind":"data/events","device":"dev-sample-a","payload":{"cardId":"sample-card-a","chapterKey":"c1","trackKey":"t1","trackTitle":"First track","position":29,"trackLength":90,"playbackStatus":"playing","volume":4,"eventUtc":1799999980}}
+{"at":1800000002,"kind":"data/events","device":"dev-sample-a","payload":{"chapterKey":"c2","trackKey":"t2","trackTitle":"Second track"}}
+{"at":1800000003,"kind":"data/events","device":"dev-sample-a","payload":{"chapterTitle":"Second chapter","trackLength":180,"position":0}}
+{"at":1800000004,"kind":"data/status","device":"dev-sample-b","payload":{"status":{"productType":"v3","activeCard":"sample-tone","cardInserted":4,"playingStatus":5}}}
+{"at":1800000154,"kind":"response","device":"dev-sample-a","payload":{"status":{"events":"OK","req_body":"{}"}}}
+{"at":1800000155,"kind":"data/events","device":"dev-sample-a","payload":{"cardId":"sample-card-b","playbackStatus":"paused","source":"remote","volume":0}}
+{"at":1800000156,"kind":"data/status","device":"dev-sample-a","payload":{"status":{"activeCard":"sample-card-b","cardInserted":2,"playingStatus":0,"batteryLevel":0,"charging":1,"userVolume":0}}}

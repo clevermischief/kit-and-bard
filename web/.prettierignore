@@ -1,0 +1,19 @@
+# Build & dependency outputs
+dist/
+node_modules/
+package-lock.json
+
+# Generated & tool-owned files
+project.inlang/
+src/lib/paraglide/
+src/lib/api/types.gen.ts
+src/lib/card-scan/wasm-bytes.gen.ts
+src/lib/localization/report.generated.json
+messages/
+public/docs/herald-openapi.json
+src/lib/pixel-resample.golden.json
+testdata/
+*.md
+
+# Hand-kept single-line inline <script id="kb-theme"> & __KB_BOOT__ parsed by internal/server/spa.go
+index.html

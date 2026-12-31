@@ -1,0 +1,199 @@
+name: Release
+
+# Gated release pipeline:
+# - Manual workflow_dispatch defaults to dry-run (publish=false).
+# - Publishing requires explicit approval via the protected "release" GitHub environment.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Semantic version without leading v (for example 0.1.0)"
+        required: true
+        type: string
+      publish:
+        description: "Push signed multi-arch image and GitHub Release (requires release environment approval)"
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: clevermischief/kit-and-bard
+  SOURCE_URL: https://github.com/clevermischief/kit-and-bard
+
+jobs:
+  prepare:
+    name: Resolve version & build source archive
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      minor: ${{ steps.ver.outputs.minor }}
+      should_publish: ${{ steps.ver.outputs.should_publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Require an exported source tree
+        run: |
+          if test -f tools/release_tree.py; then
+            echo "Select a clean public source commit before creating release artifacts." >&2
+            exit 1
+          fi
+      - id: ver
+        shell: bash
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+          REQUESTED_PUBLISH: ${{ inputs.publish }}
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="$REQUESTED_VERSION"
+            SHOULD_PUBLISH="$REQUESTED_PUBLISH"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+            SHOULD_PUBLISH="true"
+          fi
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid semantic version: $VERSION" >&2
+            exit 1
+          fi
+          MINOR="${VERSION%.*}"
+          if [[ "$VERSION" == *-* ]]; then MINOR="$VERSION"; fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "minor=$MINOR" >> "$GITHUB_OUTPUT"
+          echo "should_publish=$SHOULD_PUBLISH" >> "$GITHUB_OUTPUT"
+      - name: Create deterministic source archive
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix="kit-and-bard-${{ steps.ver.outputs.version }}/" \
+            -o "dist/kit-and-bard-${{ steps.ver.outputs.version }}-src.tar.gz" HEAD
+          (cd dist && sha256sum "kit-and-bard-${{ steps.ver.outputs.version }}-src.tar.gz" > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-source
+          path: dist/
+
+  verify-images:
+    name: Build & smoke-test linux/${{ matrix.arch }}
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: true
+      matrix:
+        arch: [amd64, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - name: Build single-arch image locally
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.release
+          platforms: linux/${{ matrix.arch }}
+          load: true
+          tags: kitandbard-smoke:${{ matrix.arch }}
+          build-args: |
+            KB_VERSION=${{ needs.prepare.outputs.version }}
+            KB_SOURCE_URL=${{ env.SOURCE_URL }}
+      - name: Smoke-test binary, 7-Zip, FFmpeg, and module modes
+        run: |
+          actual=$(docker run --rm --platform linux/${{ matrix.arch }} kitandbard-smoke:${{ matrix.arch }} --version)
+          test "$actual" = "${{ needs.prepare.outputs.version }}"
+          docker run --rm --platform linux/${{ matrix.arch }} --entrypoint /usr/local/bin/7zz kitandbard-smoke:${{ matrix.arch }} i >/dev/null
+          docker run --rm --platform linux/${{ matrix.arch }} --entrypoint /usr/local/bin/ffmpeg kitandbard-smoke:${{ matrix.arch }} -version | head -n 2
+          for mods in "players,studio" "players" "studio"; do
+            cid=$(docker run -d --platform linux/${{ matrix.arch }} \
+              -e DATA_DIR=/data -e APP_MODULES="$mods" -e AUTH_MODE=admin -e PUBLIC_URL=http://localhost:8080 \
+              kitandbard-smoke:${{ matrix.arch }})
+            ok=0
+            for _ in $(seq 1 20); do
+              if docker exec "$cid" /kitandbard healthcheck; then
+                ok=1
+                break
+              fi
+              sleep 1
+            done
+            docker rm -f "$cid" >/dev/null
+            if [ "$ok" -ne 1 ]; then
+              echo "Healthcheck failed for APP_MODULES=$mods on linux/${{ matrix.arch }}" >&2
+              exit 1
+            fi
+          done
+
+  publish:
+    name: Publish signed multi-arch release
+    needs: [prepare, verify-images]
+    if: needs.prepare.outputs.should_publish == 'true'
+    environment: release
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-source
+          path: dist
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: build
+        name: Build and push multi-arch image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: deploy/Dockerfile.release
+          platforms: linux/amd64,linux/arm64
+          push: true
+          sbom: true
+          provenance: mode=max
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.minor }}
+          build-args: |
+            KB_VERSION=${{ needs.prepare.outputs.version }}
+            KB_SOURCE_URL=${{ env.SOURCE_URL }}
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+      - name: Sign multi-arch manifest digest with cosign
+        env:
+          IMAGE_REF: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}
+        run: cosign sign --yes "$IMAGE_REF"
+      - name: Generate SPDX SBOM for source tree
+        uses: anchore/sbom-action@v0
+        with:
+          path: .
+          format: spdx-json
+          output-file: dist/kit-and-bard-${{ needs.prepare.outputs.version }}.spdx.json
+      - name: Update SHA256SUMS.txt
+        working-directory: dist
+        run: |
+          echo "${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ needs.prepare.outputs.version }}@${{ steps.build.outputs.digest }}" > IMAGE_DIGEST.txt
+          sha256sum "kit-and-bard-${{ needs.prepare.outputs.version }}-src.tar.gz" \
+            "kit-and-bard-${{ needs.prepare.outputs.version }}.spdx.json" \
+            IMAGE_DIGEST.txt > SHA256SUMS.txt
+      - name: Attest release artifacts
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: "dist/*"
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: v${{ needs.prepare.outputs.version }}
+        run: |
+          flags=()
+          if [[ "$TAG" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$TAG" "${flags[@]}" dist/* \
+            --title "Kit & Bard ${{ needs.prepare.outputs.version }}" \
+            --notes "Release ${{ needs.prepare.outputs.version }} (Players 0.1.0, Studio 0.1.0 Preview, Herald API v1). Image digest: \`${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}@${{ steps.build.outputs.digest }}\`."

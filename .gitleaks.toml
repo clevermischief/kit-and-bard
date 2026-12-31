@@ -1,0 +1,33 @@
+# Gitleaks configuration extending the default ruleset.
+# Every allowlist entry must be a verified synthetic
+# test constant or non-secret code expression (never a real credential).
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Verified synthetic test keys"
+regexes = [
+  '''kb-test-key-0123456789''',
+  '''smoke-key-4f1c9a7e2b''',
+  '''Qm9vay1zaGVsZi1yYWNjb29uLWx5cmUtdGFpbC1kZW0''',
+  '''X-Amz-Signature=s3cr3t''',
+]
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+condition = "AND"
+description = "Non-secret hex charset literal in internal/artwork/cache.go"
+regexTarget = "line"
+paths = ['''^internal/artwork/cache\.go$''']
+regexes = [
+  '''strings\.Trim\(key, "0123456789abcdef"\)''',
+]
+
+[[rules.allowlists]]
+description = "Exact synthetic key for the loopback Retry-After fixture"
+condition = "AND"
+paths = ['''^internal/services/files_wait_test\.go$''']
+regexes = ['''^key-1234567890$''']

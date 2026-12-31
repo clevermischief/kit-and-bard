@@ -1,0 +1,180 @@
+/*
+ * Semantic design tokens. The only place colours are defined:
+ * components use these variables, never literal colours.
+ *
+ * Theme modes: no data-theme follows the OS (System); data-theme="light" | "dark" | "dim"
+ * is a manual choice. "dim" is Nursery Dim: low-glare OLED dark with readable text.
+ */
+
+:root {
+  color-scheme: light;
+  --bg-page: #faf7f2;
+  --bg-surface: #ffffff;
+  --bg-surface-raised: #f3eee6;
+  --border-subtle: #e4ddd1;
+  --text-primary: #1f2328;
+  --text-secondary: #57606a;
+  --text-on-accent: #ffffff;
+  --accent-kit: #2f7f78;
+  --accent-bard: #b7791f;
+  --brand-bard: #9c600c; /* the bard colour dark enough for words on a light page */
+  --focus-ring: #2f7f78;
+  --status-ok: #2e7d32;
+  --status-warn: #a56200;
+  --status-error: #c62828;
+  --icon-missing: #3b7dd8; /* the no-icon face */
+
+  --font-heading: "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1.25rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --hit-target: 44px; /* smallest touch target; px, so larger text does not widen rows of round buttons */
+  --shadow-raised: 0 1px 3px rgb(31 35 40 / 0.12);
+  --shadow-sheet: 0 -6px 24px rgb(31 35 40 / 0.16);
+  --backdrop: rgb(31 35 40 / 0.45);
+  --font-size-min: 0.8125rem; /* smallest text anywhere (13px); hints and labels go no lower */
+  --bottom-nav-height: 4rem;
+}
+
+/* Dark values appear twice (manual choice and System on a dark OS); keep the two blocks equal.
+   A test in src/lib/guards.test.ts checks that they match. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-page: #0f1419;
+  --bg-surface: #161d24;
+  --bg-surface-raised: #1d262f;
+  --border-subtle: #2a3540;
+  --text-primary: #e8e4dc;
+  --text-secondary: #a3aab2;
+  --text-on-accent: #0f1419;
+  --accent-kit: #5fb8ae;
+  --accent-bard: #e0a84a;
+  --brand-bard: #e0a84a;
+  --focus-ring: #5fb8ae;
+  --status-ok: #66bb6a;
+  --status-warn: #ffb74d;
+  --status-error: #ef5350;
+  --icon-missing: #6ea8f0; /* the no-icon face */
+  --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.5);
+  --shadow-sheet: 0 -6px 24px rgb(0 0 0 / 0.6);
+  --backdrop: rgb(0 0 0 / 0.6);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg-page: #0f1419;
+    --bg-surface: #161d24;
+    --bg-surface-raised: #1d262f;
+    --border-subtle: #2a3540;
+    --text-primary: #e8e4dc;
+    --text-secondary: #a3aab2;
+    --text-on-accent: #0f1419;
+    --accent-kit: #5fb8ae;
+    --accent-bard: #e0a84a;
+    --brand-bard: #e0a84a;
+    --focus-ring: #5fb8ae;
+    --status-ok: #66bb6a;
+    --status-warn: #ffb74d;
+    --status-error: #ef5350;
+    --icon-missing: #6ea8f0; /* the no-icon face */
+    --shadow-raised: 0 1px 3px rgb(0 0 0 / 0.5);
+    --shadow-sheet: 0 -6px 24px rgb(0 0 0 / 0.6);
+    --backdrop: rgb(0 0 0 / 0.6);
+  }
+}
+
+:root[data-theme="dim"] {
+  color-scheme: dark;
+  --bg-page: #000000;
+  --bg-surface: #050607;
+  --bg-surface-raised: #0b0d0f;
+  --border-subtle: #16191c;
+  --text-primary: #a49b8e;
+  --text-secondary: #898174;
+  --text-on-accent: #000000;
+  --accent-kit: #799c91;
+  --accent-bard: #b18e56;
+  --brand-bard: #b18e56;
+  --focus-ring: #898174;
+  --status-ok: #83a476;
+  --status-warn: #b69966;
+  --status-error: #c0877e;
+  --icon-missing: #6ea8f0; /* the no-icon face */
+  --art-brightness: 0.65;
+  --shell-strength: 55%; /* player colour strips mixed toward black so they don't glare */
+  --shadow-raised: none;
+  --shadow-sheet: none;
+  --backdrop: rgb(0 0 0 / 0.75);
+}
+
+/* Player identity colours and the familiar green-to-red 16-step volume scale. */
+:root {
+  --shell-shadow: rgb(0 0 0 / 0.12);
+  --illustration-shadow: rgb(0 0 0 / 0.08);
+  /* Physical materials stay recognisable in each theme; Nursery Dim dims the whole device. */
+  --player-plastic: #eeede9;
+  --player-plastic-highlight: #fafaf8;
+  --player-plastic-shade: #d1d2cf;
+  --player-display: #111312; /* the big player's front is black glass around its screen (v3 hardware bezel) */
+  --player-bezel: #939692;
+  --player-speaker: #464846;
+  --player-dial: #f3663e;
+  --player-dial-highlight: #ff8b60;
+  --player-dial-shade: #c74728;
+  --player-screen: #272a29;
+  --player-screen-highlight: #434746;
+  --screen-ink: var(--player-dial);
+  /* Pixel Lab: a player's screen is black around its icon whatever the theme; the board's
+     transparency checks and grid follow the theme's own colours. */
+  --icon-screen: #000000;
+  --icon-screen-edge: #3d3d3d; /* outlines a colour sample, so black still shows on the black screen */
+  --pixel-check-a: var(--bg-surface);
+  --pixel-check-b: color-mix(in srgb, var(--text-secondary) 22%, var(--bg-surface));
+  --pixel-grid: color-mix(in srgb, var(--text-primary) 25%, transparent);
+  --pixel-cursor: var(--focus-ring);
+  /* The colour picker's thumb sits on any colour, so it is ringed light inside dark. */
+  --pixel-thumb-light: #ffffff;
+  --pixel-thumb-dark: #000000;
+  /* The square window on a picture: the rest of the picture dimmed, the window ringed both ways. */
+  --pixel-window-shade: rgb(0 0 0 / 0.55);
+  --volume-1: hsl(120 78% 46%);
+  --volume-2: hsl(112 78% 46%);
+  --volume-3: hsl(104 78% 46%);
+  --volume-4: hsl(96 78% 46%);
+  --volume-5: hsl(88 78% 46%);
+  --volume-6: hsl(80 78% 46%);
+  --volume-7: hsl(72 78% 46%);
+  --volume-8: hsl(64 78% 46%);
+  --volume-9: hsl(56 78% 46%);
+  --volume-10: hsl(48 78% 46%);
+  --volume-11: hsl(40 78% 46%);
+  --volume-12: hsl(32 78% 46%);
+  --volume-13: hsl(24 78% 46%);
+  --volume-14: hsl(16 78% 46%);
+  --volume-15: hsl(8 78% 46%);
+  --volume-16: hsl(0 78% 46%);
+}
+
+/* Saved household jacket colours. White (also the empty compatibility value) is the bare player. */
+:root {
+  --shell-sage: #76aaa3;
+  --shell-blue: #79a5ca;
+  --shell-orange: #e7aa62;
+  --shell-purple: #a8a0c7;
+  --shell-pink: #cf9596;
+  --shell-red: #c96859;
+  --shell-green: #8caa72;
+  --shell-yellow: #e9c86a;
+  --shell-white: #edeae3;
+  --shell-charcoal: #59616b;
+  --shell-outline: rgb(75 80 83 / 0.25);
+  --shell-highlight: rgb(255 255 255 / 0.35);
+}

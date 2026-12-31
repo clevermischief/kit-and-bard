@@ -1,0 +1,54 @@
+{
+  "cards": [
+    {
+      "id": "d",
+      "title": "The Écho",
+      "series": ""
+    },
+    {
+      "id": "b",
+      "title": "Story 10",
+      "series": ""
+    },
+    {
+      "id": "a",
+      "title": "Story 2",
+      "series": ""
+    },
+    {
+      "id": "s3",
+      "title": "Book 3: The End",
+      "series": "The Saga"
+    },
+    {
+      "id": "s2",
+      "title": "Middle (Saga Book 2)",
+      "series": ""
+    },
+    {
+      "id": "c",
+      "title": "“An Apple”",
+      "series": ""
+    },
+    {
+      "id": "e",
+      "title": "The Écho",
+      "series": ""
+    },
+    {
+      "id": "f",
+      "title": "A 5-Minute Story™",
+      "series": ""
+    }
+  ],
+  "order": [
+    "f",
+    "c",
+    "d",
+    "e",
+    "s2",
+    "s3",
+    "a",
+    "b"
+  ]
+}

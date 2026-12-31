@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 155">
+<defs><clipPath id="sj"><rect width="100" height="155" rx="6"/></clipPath></defs>
+<g clip-path="url(#sj)">
+<rect width="100" height="155" fill="#ebe3f0"/>
+<circle cx="29" cy="34" r="14" fill="#efc074"/>
+<path d="M -6 114 L 30 56 Q 36 47 42 56 L 78 114 L 94 86 Q 99 78 106 88 V 158 H -6 Z" fill="#9a90ba"/>
+<path d="M 36 51 L 42 56 L 60 86 L 44 82 Z" fill="#b4abd0" opacity="0.65"/>
+<path d="M -6 130 L 48 84 Q 55 78 62 84 L 106 128 V 158 H -6 Z" fill="#68618a"/>
+<path d="M 55 81 L 62 84 L 106 128 V 158 H 55 Z" fill="#544d75" opacity="0.35"/>
+<path d="M 16 158 C 46 144 68 128 56 106 C 53 101 56 98 60 101 C 80 120 72 146 42 158 Z" fill="#f3dcb2"/>
+<g fill="#5b527e">
+<ellipse cx="60" cy="52" rx="4.8" ry="3.4" transform="rotate(-18 60 52)"/>
+<ellipse cx="75" cy="46" rx="4.8" ry="3.4" transform="rotate(-18 75 46)"/>
+<path d="M 63.8 51 V 28 L 78.8 23 V 45" fill="none" stroke="#5b527e" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 63.8 33 L 78.8 28" stroke="#5b527e" stroke-width="2.4"/>
+</g>
+</g>
+</svg>

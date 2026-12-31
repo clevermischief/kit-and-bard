@@ -1,0 +1,81 @@
+# Enforce size and safety limits on Go packages.
+# Run: golangci-lint run --build-tags nodynamic ./...
+version: "2"
+
+run:
+  go: "1.26"
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose
+    - forbidigo
+    - funlen
+    - gochecknoglobals
+    - gochecknoinits
+    - gocognit
+    - gocyclo
+    - gosec
+    - interfacebloat
+    - nestif
+    - noctx
+    - nolintlint
+    - revive
+    - sloglint
+    - sqlclosecheck
+  settings:
+    funlen:
+      lines: 80
+      statements: -1
+    gocognit:
+      min-complexity: 15
+    gocyclo:
+      min-complexity: 15
+    gosec:
+      excludes:
+        - G115 # Bounded byte/pixel/network integer conversions covered by unit tests.
+    nestif:
+      min-complexity: 4
+    interfacebloat:
+      max: 5
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    sloglint:
+      context: scope # *Context log calls carry the request or job ID (internal/reqid)
+    revive:
+      rules:
+        - name: file-length-limit
+          arguments:
+            - max: 500
+              skipComments: false
+              skipBlankLines: false
+        - name: argument-limit
+          arguments: [5]
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^http\.DefaultClient$
+          msg: use a configured http.Client with timeouts
+        - pattern: ^http\.(Get|Post|Head|PostForm)$
+          msg: use a configured http.Client with timeouts
+        - pattern: ^http\.ListenAndServe(TLS)?$
+          msg: use an http.Server with explicit timeouts
+        - pattern: ^log\.(Print|Printf|Println|Fatal|Fatalf|Fatalln|Panic|Panicf|Panicln)$
+          msg: log with log/slog
+  exclusions:
+    generated: lax
+    rules:
+      # Table-driven test data and synthetic test fixtures may run long or use test secrets/PRNGs.
+      - path: _test\.go
+        linters: [funlen, gochecknoglobals, gosec]
+      # Scoped file-path exceptions only for packages that open validated operator/DATA_DIR/CLI paths;
+      # HTTP handlers, auth, vault, and apikey packages retain full G304/G703 SAST enforcement.
+      - path: ^(cmd/|internal/(artwork|backup|icons|instancelock|reviewvideo|storage|studio|vault)/)
+        linters: [gosec]
+        text: "G304|G703"
+
+formatters:
+  enable:
+    - gofmt
+    - goimports

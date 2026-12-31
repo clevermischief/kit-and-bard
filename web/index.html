@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Kit &amp; Bard</title>
+    <!-- App.svelte selects the install manifest for the active palette. -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" type="image/png" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Kit &amp; Bard" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#161d24" media="(prefers-color-scheme: dark)" />
+    <!-- Zero-FOUC theme: static, so the CSP allows it by SHA-256 hash. Keep in sync with src/lib/theme.ts. -->
+    <script id="kb-theme">try{var t=localStorage.getItem("kb-theme");if(t==="light"||t==="dark"||t==="dim")document.documentElement.dataset.theme=t}catch(e){}</script>
+    <!-- Filled by the Go server; data, not script, so it needs no CSP allowance. -->
+    <script id="__KB_BOOT__" type="application/json">{}</script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

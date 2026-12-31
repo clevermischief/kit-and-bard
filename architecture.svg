@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="340" viewBox="0 0 960 340" role="img" aria-labelledby="title description">
+  <title id="title">From your browser to a player or a new card</title>
+  <desc id="description">A browser connects to a self-hosted server. Players requests playback through Yoto. Studio publishes cards through Yoto. SQLite databases and working files stay on the server.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0 0 7 4 0 8Z" fill="#46635e"/></marker>
+  </defs>
+  <rect x="1" y="1" width="958" height="338" rx="20" fill="#f8f6ef" stroke="#90a6a0" stroke-width="2"/>
+  <rect x="276" y="22" width="408" height="296" rx="19" fill="#123d3b"/>
+  <g stroke="#46635e" stroke-width="3" fill="none" marker-end="url(#arrow)">
+    <path d="M224 136H266"/><path d="M694 101H737"/><path d="M694 194H737"/>
+  </g>
+  <g font-family="DejaVu Sans, Arial, sans-serif" text-anchor="middle" fill="#163a37">
+    <text x="128" y="68" font-size="16" font-weight="bold" letter-spacing="2">1 · OPEN</text>
+    <rect x="61" y="95" width="134" height="85" rx="9" stroke="#205d56" stroke-width="4" fill="white"/>
+    <path d="M62 115H194" stroke="#205d56" stroke-width="3"/>
+    <circle cx="74" cy="105" r="3" fill="#205d56"/><circle cx="84" cy="105" r="3" fill="#205d56"/>
+    <path d="M113 131 113 165 146 148Z" fill="#167264"/>
+    <text x="128" y="218" font-size="23" font-weight="bold">Browser</text>
+    <text x="128" y="246" font-size="17">Sign in locally</text>
+    <text x="480" y="52" font-size="16" fill="#d0eee3" font-weight="bold" letter-spacing="2">2 · YOUR SERVER</text>
+    <rect x="296" y="68" width="368" height="74" rx="10" fill="#bcead9"/>
+    <rect x="296" y="153" width="368" height="74" rx="10" fill="#ffdb9d"/>
+    <g font-size="22" font-weight="bold"><text x="480" y="98">Players</text><text x="480" y="183">Studio</text></g>
+    <g font-size="18"><text x="480" y="124">Choose a card and a player</text><text x="480" y="209">Arrange audio and publish</text></g>
+    <g fill="#fff"><text x="480" y="263" font-size="19" font-weight="bold">Local storage</text><text x="480" y="290" font-size="17">SQLite and working files</text></g>
+    <text x="840" y="52" font-size="16" font-weight="bold" letter-spacing="2">3 · YOTO</text>
+    <g font-size="21" font-weight="bold"><text x="840" y="100">Playback</text><text x="840" y="192">New card</text></g>
+    <g font-size="17"><text x="840" y="126">On your player</text><text x="840" y="218">In your library</text></g>
+    <path d="M752 151H928" stroke="#90a6a0"/>
+    <text x="840" y="286" font-size="16" fill="#385a55">Requires sign-in</text>
+  </g>
+</svg>

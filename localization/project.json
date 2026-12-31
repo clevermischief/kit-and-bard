@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "sourceLocale": "en-US",
+  "catalogs": [
+    { "id": "web", "pattern": "web/messages/{locale}.json" },
+    { "id": "server", "pattern": "internal/i18n/locales/{locale}.json" }
+  ],
+  "locales": [
+    { "locale": "en-US", "catalogLocale": "en", "status": "source" },
+    { "locale": "fr-FR", "catalogLocale": "fr-FR", "status": "planned" },
+    { "locale": "fr-CA", "catalogLocale": "fr-CA", "status": "planned" },
+    { "locale": "es-ES", "catalogLocale": "es-ES", "status": "planned" },
+    { "locale": "es-US", "catalogLocale": "es-US", "status": "planned" },
+    { "locale": "nl-NL", "catalogLocale": "nl-NL", "status": "planned" },
+    { "locale": "nl-BE", "catalogLocale": "nl-BE", "status": "planned" }
+  ]
+}

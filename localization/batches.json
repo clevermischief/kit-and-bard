@@ -1,0 +1,17 @@
+{
+  "glossary-2026-11-18-01": {
+    "actor": "codex-glossary-draft-2026-11-18",
+    "sourceLocale": "en-US",
+    "locales": [
+      "fr-FR",
+      "fr-CA",
+      "es-ES",
+      "es-US",
+      "nl-NL",
+      "nl-BE"
+    ],
+    "date": "2026-11-18",
+    "instructionsRevision": "translation-instructions.md@2026-11-18.1",
+    "glossaryRevision": "2026-11-18.2"
+  }
+}

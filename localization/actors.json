@@ -1,0 +1,9 @@
+{
+  "codex-glossary-draft-2026-11-18": {
+    "kind": "ai",
+    "name": "Codex glossary draft",
+    "provider": "OpenAI",
+    "model": "Codex session; exact model identifier unavailable",
+    "versionKind": "unknown"
+  }
+}

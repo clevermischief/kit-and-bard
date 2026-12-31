@@ -1,0 +1,156 @@
+{
+  "manifest": {
+    "app_version": "fixture",
+    "consistency": "single-household-sqlite-read-transaction",
+    "edition": "community",
+    "enabled_modules": [
+      "shared",
+      "players"
+    ],
+    "format": "kit-and-bard.instance-export",
+    "format_version": 1,
+    "household": "default",
+    "omissions": [
+      "hidden-and-inactive-players-in-all-sections",
+      "removed-library-card-preferences",
+      "credentials-sessions-and-keys",
+      "deployment-and-security-environment",
+      "unknown-settings",
+      "raw-databases-config-snapshots-and-undo-journals",
+      "audio-artwork-and-provider-urls",
+      "cached-card-bodies-and-last-played-metadata",
+      "browser-local-preferences",
+      "unimplemented-studio-and-routines",
+      "unsaved-and-not-yet-flushed-observations",
+      "battery-card-and-playback-context"
+    ],
+    "scope": "data",
+    "sections": [
+      {
+        "bytes": 0,
+        "id": "players.settings",
+        "kind": "settings",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 0,
+        "id": "shared.card_preferences",
+        "kind": "settings",
+        "module": "shared",
+        "rows": 0,
+        "schema_version": 2,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 0,
+        "id": "players.remember_settings",
+        "kind": "settings",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 0,
+        "id": "players.preferences",
+        "kind": "settings",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 0,
+        "id": "players.diagnostics",
+        "kind": "settings",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 0,
+        "id": "shared.library",
+        "kind": "data",
+        "module": "shared",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 2,
+        "id": "players.history",
+        "kind": "data",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 2,
+        "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "status": "included"
+      },
+      {
+        "bytes": 0,
+        "id": "players.bookmarks",
+        "kind": "data",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 0,
+        "id": "players.battery_settings",
+        "kind": "settings",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 0,
+        "id": "players.battery",
+        "kind": "data",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 0,
+        "id": "players.listeners",
+        "kind": "settings",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      },
+      {
+        "bytes": 0,
+        "id": "players.card_ratings",
+        "kind": "settings",
+        "module": "players",
+        "rows": 0,
+        "schema_version": 1,
+        "sha256": "",
+        "status": "not_selected"
+      }
+    ],
+    "snapshot_completed_at": 1800000000001,
+    "snapshot_started_at": 1800000000000
+  },
+  "sections": {
+    "players.history": []
+  }
+}

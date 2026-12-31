@@ -1,0 +1,18 @@
+{
+  "valid": [
+    "A",
+    "123",
+    "aZ09",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  ],
+  "invalid": [
+    "",
+    "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "A_B",
+    "A-B",
+    "A\n",
+    " A",
+    "É",
+    "bad/id"
+  ]
+}

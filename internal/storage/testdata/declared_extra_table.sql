@@ -1,0 +1,1 @@
+CREATE TABLE private_extra (id INTEGER PRIMARY KEY) STRICT;

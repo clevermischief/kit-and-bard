@@ -1,0 +1,5 @@
+ALTER TABLE library_cards ADD COLUMN first_seen INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE library_cards ADD COLUMN seen_after INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE library_cards ADD COLUMN gift_released INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE library_state ADD COLUMN quarantine_disabled INTEGER NOT NULL DEFAULT 0;
+PRAGMA user_version = 2;

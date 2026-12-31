@@ -1,0 +1,33 @@
+# Fresh public installs only. Use the verified release image and digest from
+# https://github.com/clevermischief/kit-and-bard/releases (ghcr.io/clevermischief/kit-and-bard).
+services:
+  kitandbard:
+    image: ${KB_IMAGE:?Set KB_IMAGE to ghcr.io/clevermischief/kit-and-bard:<version>@sha256:<digest>}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${KB_PORT:-8080}:8080"
+    environment:
+      PUBLIC_URL: ${KB_PUBLIC_URL:-http://localhost:8080}
+      AUTH_MODE: ${KB_AUTH_MODE:-admin}
+      APP_MODULES: ${KB_MODULES:-players,studio}
+      DATA_DIR: /data
+      LISTEN_ADDR: ":8080"
+      STUDIO_MEDIA: "${STUDIO_MEDIA:-on}"
+      HISTORY_RETENTION_DAYS: "${HISTORY_RETENTION_DAYS:-365}"
+      CHECKIN_URL: "${CHECKIN_URL:-}"
+      COPY_SPOOL_MB: "${COPY_SPOOL_MB:-2048}"
+      TZ: ${KB_TIMEZONE:-UTC}
+      YOTO_PLAYERS_CLIENT_ID: ${KB_PLAYERS_CLIENT_ID:-}
+      YOTO_STUDIO_CLIENT_ID: ${KB_STUDIO_CLIENT_ID:-}
+    volumes:
+      - household:/data
+    healthcheck:
+      test: ["CMD", "/kitandbard", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    stop_grace_period: 20s
+
+volumes:
+  household:

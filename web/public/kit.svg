@@ -1,0 +1,53 @@
+<svg xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+  <g transform="scale(0.43217) translate(-96 -38)">
+    <g id="Moon-and-cloud" inkscape:groupmode="layer" inkscape:label="Moon and cloud">
+      <path fill="#dca13e" d="M530 70A64 64 0 1 0 545 190L540 173A55 55 0 0 1 530 70Z"/>
+      <path fill="#2f7f78" d="M518 212A17 17 0 0 1 527 179A24 24 0 0 1 562 158A40 40 0 0 1 640 156A25 25 0 0 1 675 179A17 17 0 0 1 681 212Z"/>
+    </g>
+    <g id="Ground" inkscape:groupmode="layer" inkscape:label="Ground">
+      <path fill="#2f7f78" d="M247 773C247 734 334 651 503 651C673 651 777 733 777 773C777 810 658 839 512 839C366 839 247 810 247 773Z"/>
+    </g>
+    <g id="Tail" inkscape:groupmode="layer" inkscape:label="Tail">
+      <path fill="#132a2e" d="M511 709Q550 696 613 648C691 613 745 669 730 726C719 774 665 815 560 794Q530 789 505 796C488 801 492 737 537 716Z"/>
+      <path fill="#faf5eb" d="M537 722Q555 711 574 706C601 721 615 760 598 793L564 788Q574 740 537 722Z"/>
+      <path fill="#faf5eb" d="M620 702Q639 703 652 699C681 712 690 751 680 777Q660 788 640 790Q661 739 620 702Z"/>
+      <path fill="#faf5eb" d="M678 686Q684 679 688 671C721 671 731 706 717 739Q712 701 678 686Z"/>
+    </g>
+    <g id="Body" inkscape:groupmode="layer" inkscape:label="Body">
+      <g fill="#faf5eb" stroke="#132a2e" stroke-linejoin="round" stroke-linecap="round" stroke-width="8">
+        <path d="M398 523C373 607 417 650 394 701Q379 730 417 722Q442 717 452 654Q480 680 524 703L549 710C592 685 656 713 679 676C693 653 693 614 679 581C666 548 627 518 594 489L445 474Z"/>
+        <path d="M482 610Q482 654 466 698C463 706 444 705 444 722C444 736 466 741 488 733C503 727 516 706 529 685Q552 649 560 609"/>
+      </g>
+      <path fill="#132a2e" d="M421 606Q421 600 425 604Q443 644 476 669L473 676Q432 646 421 606Z"/>
+      <path fill="#132a2e" d="M561 706C532 635 600 586 630 600Q633 603 628 604C586 599 548 652 568 703Z"/>
+      <path fill="none" stroke="#132a2e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M454 732Q454 721 461 717M467 736Q468 725 476 720M407 721Q405 712 411 707"/>
+    </g>
+    <g id="Scarf" inkscape:groupmode="layer" inkscape:label="Scarf">
+      <g fill="#dca13e" stroke="#132a2e" stroke-linejoin="round" stroke-width="8">
+        <path d="M593 470Q638 440 676 454Q663 476 640 481Q653 488 663 508Q626 520 594 489Z"/>
+        <path d="M594 477Q632 469 649 488"/>
+        <circle cx="595" cy="480" r="14"/>
+        <path d="M399 493Q391 482 400 467L587 464C596 507 504 544 446 584Q415 559 398 522Q390 506 399 493Z"/>
+      </g>
+      <path fill="#132a2e" d="M397 495L401 490Q410 505 427 515Q432 521 424 519Q408 512 397 495Z M562 481L577 478Q542 519 496 523Q487 523 495 520Q528 513 562 481Z"/>
+    </g>
+    <g id="Head" inkscape:groupmode="layer" inkscape:label="Head">
+      <path fill="#faf5eb" stroke="#132a2e" stroke-linejoin="round" stroke-width="8" d="M386 309C378 277 384 231 404 227C419 224 445 243 460 267Q508 262 551 282C581 259 615 247 630 256C647 267 641 316 618 351Q630 388 653 403Q644 414 634 418L647 424C575 522 374 519 327 384L339 382L330 361C357 351 365 330 386 309Z"/>
+      <path fill="#132a2e" d="M383 307Q398 291 421 283L425 283Q405 294 387 314Z M442 271Q450 267 464 263L467 270L446 275Q439 277 442 271Z"/>
+      <path fill="#1c2024" d="M400 297C394 235 414 234 433 279Q414 286 400 297Z M571 302C585 284 614 266 620 279Q626 305 604 337L582 312L592 304Q569 309 571 302Z"/>
+      <path fill="#1c2024" d="M328 380C367 378 391 326 421 329C447 331 451 370 421 386Q402 395 396 409Q363 420 340 384L329 386Z"/>
+      <path fill="#1c2024" d="M471 390C457 375 494 305 546 362C570 388 580 408 611 416C578 451 524 456 498 420Q484 400 471 390Z"/>
+      <path fill="#faf5eb" d="M405 357C416 341 434 357 423 373Q418 380 412 377C426 375 424 347 405 357Z M497 371C514 352 536 378 516 394Q509 399 502 395C523 395 518 358 497 371Z"/>
+      <path fill="#132a2e" d="M414 401C420 391 453 395 452 409C451 420 437 426 426 424Q407 418 414 401Z"/>
+      <path fill="none" stroke="#132a2e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" d="M429 420Q429 451 469 437M430 437Q417 446 408 431"/>
+    </g>
+    <g id="Lantern" inkscape:groupmode="layer" inkscape:label="Lantern">
+      <g stroke="#132a2e" stroke-width="7.5" stroke-linejoin="round">
+        <circle cx="358" cy="608" r="18" fill="none"/>
+        <path fill="#1b4445" d="M341 631Q341 615 358 615Q375 615 375 631L409 659L397 662V734Q407 738 407 750L358 767L308 750Q308 738 317 734V662L306 659Z"/>
+        <path fill="#dca13e" d="M317 662L358 674L397 662V735L358 749L317 735Z"/>
+        <path fill="none" d="M358 634V766M341 631Q358 637 375 631"/>
+      </g>
+    </g>
+  </g>
+</svg>

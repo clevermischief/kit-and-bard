@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Jukebox</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1419" media="(prefers-color-scheme: dark)" />
+  </head>
+  <!-- The jukebox page: served only at /jukebox/<key>, with its own security policy.
+       No inline script, no service worker and no app manifest: it is not the dashboard. -->
+  <body>
+    <div id="jukebox"></div>
+    <script type="module" src="/src/jukebox.ts"></script>
+  </body>
+</html>

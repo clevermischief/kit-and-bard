@@ -1,0 +1,55 @@
+name: Translation correction
+description: Suggest a wording or regional-language correction.
+title: "Translation: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Public translation contributions open after the public release. This template prepares that workflow.
+        Please use fictional examples and omit household names, account details and private screenshots.
+  - type: input
+    id: locale
+    attributes:
+      label: Language and region
+      description: For example French (Canada), fr-CA.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Kit & Bard version
+  - type: textarea
+    id: current
+    attributes:
+      label: Current wording and where it appears
+      description: Include the English source or message ID if known, and the screen or alert.
+    validations:
+      required: true
+  - type: textarea
+    id: proposed
+    attributes:
+      label: Suggested wording and reason
+      description: Explain regional usage or any change in meaning.
+    validations:
+      required: true
+  - type: dropdown
+    id: origin
+    attributes:
+      label: How was the suggestion drafted?
+      options:
+        - Human written
+        - Generative AI, including a human-edited AI draft
+        - Translation engine, including a human-edited engine draft
+        - Unknown or mixed origins (explain below)
+    validations:
+      required: true
+  - type: textarea
+    id: attribution
+    attributes:
+      label: Attribution and tools used
+      description: Your preferred public handle, and provider/model/version if applicable. Say when the exact model version is unknown. Do not include API keys or private prompts.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Optional synthetic screenshot or layout details. Maintainers will record review separately; submitting an issue does not approve a translation.

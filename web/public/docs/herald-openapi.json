@@ -1,0 +1,2020 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Herald API",
+    "version": "1",
+    "description": "The **Herald API** is how other home services use your players: Home Assistant, Node-RED, a speaker bridge, a script, or a custom dashboard. They never get the Yoto sign-in. Kit & Bard keeps the sign-in, the player connections and the rate limits towards Yoto; a service gets an **API key** that does only what you allow.\n\n### Keys\n\nMake a key in **Settings > API keys**. Pick a starting point (Jukebox page, Speaker bridge, Automation, Read only or Custom), the players and cards it may use, and its permissions. The key stays viewable on its page; **New key** replaces it and the old one stops working at once. A key can also stop at a date and time, and can have opening hours and a Pause switch.\n\nSend the key on every request:\n\n```sh\ncurl -H \"Authorization: Bearer $KB_KEY\" \"$KIT_AND_BARD/api/herald/v1/key\"\n```\n\nNew keys start with `kb_`. Keys never go in an address, except the jukebox page's own link.\n\n| Permission | Allows |\n| --- | --- |\n| `players.read` | The key's players and what they are playing; the event stream |\n| `cards.read` | The key's cards, covers and chapters |\n| `people.read` | Listener profiles, and which of them like a card |\n| `play`, `chapter`, `restart`, `pause`, `stop`, `skip`, `volume` | The player controls of the same names |\n| `battery.read` | Battery history |\n| `routines.read`, `routines.run` | Today's routines; run or skip one |\n| `pause_all`, `sleep_timer`, `night_light` | Pause all; the sleep timer; the night light (3rd-generation players only) |\n| `page.jukebox` | The jukebox page at `/jukebox/<key>` |\n\nEach operation below names the permission it needs (`x-permission`). Without it the answer is `403 permission_missing`.\n\n### Kit & Bard passes commands on\n\nKit & Bard is not the arbiter of commands. A command a key is allowed to send goes to the player as it is, whatever the player is doing; if you need to know first, read the player. A command from a key counts as a parent pressing the button, so a routine running on that player stands back; a jukebox press counts as the child's choice. Every command is recorded in the household's **command log** with the key's name and your device's address.\n\n### The rules\n\n- **Home network only.** Herald answers on the same addresses as Kit & Bard. Never expose a no-login Kit & Bard to the internet.\n- **The dashboard's own API is not for you.** `/api/v1/...` answers only Kit & Bard's own pages and refuses anything else with `403 api_key_required`. Use Herald.\n- **Browsers.** A page on another origin can call Herald if its origin is in the key's browser origins (or the list is empty). Services that call from a server need nothing there.\n- **Rate limits.** Commands: two per second per key, with a short burst. Wrong keys are throttled per address.\n- **Errors** are JSON: `{\"error\": \"code\"}`. Codes: `key_not_found`, `key_expired`, `permission_missing`, `origin_not_allowed`, `control_off`, `key_paused`, `key_closed`, `player_not_allowed`, `card_not_allowed`, `person_not_allowed`, `player_asleep`, `no_card_for_stream`, `stream_ambiguous`, `invalid_command`, `rate_limited`, `keys_unavailable`.\n- **Live changes.** `GET /events` is a server-sent event stream. Browsers' `EventSource` cannot send a header, so read it with `fetch` (example below). It ends with a `revoked` event when the key stops working.\n- **Versioning.** v1 only grows: new fields and routes, never a renamed or removed one. A breaking change would come as v2, beside v1.\n\n### Recipes\n\n**curl: what is playing, and pause a player**\n\n```sh\ncurl -H \"Authorization: Bearer $KB_KEY\" \"$KIT_AND_BARD/api/herald/v1/players\"\ncurl -X POST -H \"Authorization: Bearer $KB_KEY\" -H \"Content-Type: application/json\" \\\n  -d '{\"action\":\"pause\"}' \"$KIT_AND_BARD/api/herald/v1/players/PLAYER_ID/commands\"\n```\n\n**Home Assistant** (`configuration.yaml`; put the key in `secrets.yaml` as `kitandbard_key: \"Bearer kb_...\"`):\n\n```yaml\nrest_command:\n  bedroom_pause:\n    url: \"http://kitandbard.local:8080/api/herald/v1/players/PLAYER_ID/commands\"\n    method: post\n    headers:\n      Authorization: !secret kitandbard_key\n    content_type: \"application/json\"\n    payload: '{\"action\":\"pause\"}'\n\nrest:\n  - resource: \"http://kitandbard.local:8080/api/herald/v1/players/PLAYER_ID\"\n    headers:\n      Authorization: !secret kitandbard_key\n    scan_interval: 30\n    sensor:\n      - name: \"Bedroom player\"\n        value_template: \"{{ value_json.playback }}\"\n        json_attributes: [card_title, chapter_title, volume, battery]\n```\n\n**ntfy: a Pause all button on a notification.** Give the key `pause_all`, then publish with an action:\n\n```sh\ncurl -H \"Actions: http, Pause all, $KIT_AND_BARD/api/herald/v1/players/pause-all, method=POST, headers.Authorization=Bearer kb_..., headers.Content-Type=application/json, body={}\" \\\n  -d \"Bedtime in five minutes\" \"$NTFY/family-alerts\"\n```\n\nThe key then sits in ntfy's message: use a key with only `pause_all`.\n\n**Node-RED:** an *http request* node with method POST, the URL above, and a header `Authorization: Bearer kb_...`; set `msg.payload` to `{\"action\":\"pause\"}`.\n\n**JavaScript: follow live changes**\n\n```js\nconst res = await fetch(base + \"/events\", { headers: { Authorization: \"Bearer \" + key, Accept: \"text/event-stream\" } });\nconst reader = res.body.pipeThrough(new TextDecoderStream()).getReader();\nfor (let buffer = \"\"; ;) {\n  const { value, done } = await reader.read();\n  if (done) break;\n  buffer += value;\n  let end;\n  while ((end = buffer.indexOf(\"\\n\\n\")) >= 0) {\n    const frame = buffer.slice(0, end); buffer = buffer.slice(end + 2);\n    const event = /^event: (.*)$/m.exec(frame)?.[1], data = /^data: (.*)$/m.exec(frame)?.[1];\n    console.log(event, data && JSON.parse(data));\n  }\n}\n```\n\n**Python**\n\n```python\nimport requests\ns = requests.Session()\ns.headers[\"Authorization\"] = \"Bearer \" + KB_KEY\nplayers = s.get(BASE + \"/players\", timeout=10).json()[\"players\"]\ns.post(BASE + f\"/players/{players[0]['id']}/commands\", json={\"action\": \"pause\"}, timeout=55)\n```\n\n**Speaker bridge.** Make a key with the **Speaker bridge** starting point. In the bridge service, add Kit & Bard as a speaker controller using the base address `$KIT_AND_BARD/api/herald/v1` and the key. The bridge lists players from `GET /speakers` and chooses one per room. When a stream is ready, it sends\n\n```sh\ncurl -X POST -H \"Authorization: Bearer $KB_KEY\" -H \"Content-Type: application/json\" \\\n  -d '{\"stream_url\":\"https://bridge.example/s/AbCd1234\"}' \"$KIT_AND_BARD/api/herald/v1/speakers/PLAYER_ID/play\"\n```\n\nand `POST /speakers/PLAYER_ID/stop` when playback ends. A player plays an address through the household's stream card for it: make one in Kit & Bard Studio with the room's address. Errors are `offline` (the player is asleep), `no_source` (no card for the address), `not_allowed` and `closed`. The speaker-controller contract names no product, so any controller can offer the same three calls.\n\n### From the jukebox API\n\nThe jukebox API moved here on 2026-11-25. Replace `/api/jukebox/v1` with `/api/herald/v1`; `/state` is now `/jukebox/state` (or `/key`, `/players`, `/cards` and `/people` separately) and `/popular` is `/cards/popular`. Error codes that started with `jukebox_` start with `key_`. Jukebox keys and page links did not change.\n\nThe examples use invented IDs. [Download the OpenAPI document](./herald-openapi.json)"
+  },
+  "servers": [
+    {
+      "url": "/api/herald/v1"
+    }
+  ],
+  "security": [
+    {
+      "apiKey": []
+    }
+  ],
+  "paths": {
+    "/key": {
+      "get": {
+        "summary": "Read this key",
+        "description": "What this key may do: its permissions, players and cards, whether its hours are open now and when it expires.",
+        "x-permission": "any",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeraldKey"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/players": {
+      "get": {
+        "summary": "List the key's players",
+        "description": "Every player the key may use, with what it is playing, its volume step and limit, and its battery. `status` is `ready` when the household's players are reachable.",
+        "x-permission": "players.read",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeraldPlayers"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/players/{id}": {
+      "get": {
+        "summary": "Read one player",
+        "description": "One of the key's players.",
+        "x-permission": "players.read",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeraldPlayer"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/cards": {
+      "get": {
+        "summary": "List the key's cards",
+        "description": "The key's cards in library order. Embargoed and archived cards are left out. Covers come from Kit & Bard and work in a plain `<img>`.",
+        "x-permission": "cards.read",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeraldCards"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/people": {
+      "get": {
+        "summary": "List listener profiles",
+        "description": "The listener profiles the key may show, with only its players.",
+        "x-permission": "people.read",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeraldPeople"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/jukebox/state": {
+      "get": {
+        "summary": "Read the jukebox page's state",
+        "description": "Everything the jukebox page draws in one answer: the key, players, cards and people. Other clients can read `/key`, `/players`, `/cards` and `/people` separately. Read this first. Use the returned player and card IDs and the allowed controls. Offer play only when open and the player can start a card. Handle empty lists and a sleeping player. Listener selection is optional.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JukeboxState"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "page.jukebox"
+      }
+    },
+    "/cards/{id}": {
+      "get": {
+        "summary": "List playable chapters",
+        "description": "Use a chapter key from this response with a play command. An empty icon or cover means there is no image.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeraldCardDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-permission": "cards.read"
+      }
+    },
+    "/cards/popular": {
+      "get": {
+        "summary": "Read the card orders",
+        "description": "Returns card IDs ordered by listening time and by most recent play in the past 30 days. Use no filter for the household or choose one visible person or player.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HeraldPopular"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        },
+        "parameters": [
+          {
+            "in": "query",
+            "name": "person",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "player",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "x-permission": "cards.read"
+      }
+    },
+    "/art/{pass}/{key}": {
+      "get": {
+        "summary": "Show cover art",
+        "description": "Use the signed path returned by the API as an image URL, resolved against the Kit & Bard origin. Key rotation invalidates it. No Authorization header is needed.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Player, card or listener outside this key, or unavailable resource."
+          },
+          "429": {
+            "description": "Rate limited. At most two commands per second per key with a burst of six. Repeated invalid keys are also limited per address."
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pass",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-permission": "none: the pass in the address"
+      }
+    },
+    "/icon/{pass}/{card}/{key}": {
+      "get": {
+        "summary": "Show a chapter icon",
+        "description": "Use the signed path returned by the API as an image URL, resolved against the Kit & Bard origin. Key rotation invalidates it. No Authorization header is needed.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Player, card or listener outside this key, or unavailable resource."
+          },
+          "429": {
+            "description": "Rate limited. At most two commands per second per key with a burst of six. Repeated invalid keys are also limited per address."
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pass",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "card",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [],
+        "x-permission": "none: the pass in the address"
+      }
+    },
+    "/events": {
+      "get": {
+        "summary": "Follow live changes",
+        "description": "Open a streaming fetch with the Bearer header. Native EventSource cannot supply that header. Parse server-sent event frames and ignore comment heartbeats. A players event contains a HeraldPlayersEvent snapshot. On changed, reload state and card details. On revoked or HTTP 401, stop. After server-restarting or a dropped stream, back off, reload state and reconnect.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "event: players\ndata: {\"open\":true,\"closed\":\"\",\"status\":\"ready\",\"players\":[],\"viewers\":1}\n\n"
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "players.read"
+      }
+    },
+    "/players/{id}/commands": {
+      "post": {
+        "summary": "Send a player command",
+        "description": "Use a player ID from state. The parent grants controls independently: play starts a card, chapter starts a chapter, pause covers pause/resume, skip covers previous/next, and volume covers relative and absolute changes. For a chapter send its card_id and chapter_key. An optional person_id on play records the chosen listener for that playback. A successful send returns HTTP 202. `play_stream` (permission `play`) starts the key's card whose stream track is exactly `stream_url`; errors `no_card_for_stream` and `stream_ambiguous`. `sleep_timer` (permission `sleep_timer`, `seconds` 0-43200) and `night_light` (permission `night_light`, `color` with r, g and b; 3rd-generation players only, never a Mini).",
+        "responses": {
+          "202": {
+            "description": "Command sent. Observe playback through state or events.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerCommandReceipt"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              },
+              "examples": {
+                "play": {
+                  "value": {
+                    "action": "play",
+                    "card_id": "example-card"
+                  }
+                },
+                "chapter": {
+                  "value": {
+                    "action": "play",
+                    "card_id": "example-card",
+                    "chapter_key": "01"
+                  }
+                },
+                "pause": {
+                  "value": {
+                    "action": "pause"
+                  }
+                },
+                "volume": {
+                  "value": {
+                    "action": "volume_set",
+                    "level": 6
+                  }
+                },
+                "play_stream": {
+                  "value": {
+                    "action": "play_stream",
+                    "stream_url": "https://bridge.example/s/AbCd1234"
+                  }
+                },
+                "sleep_timer": {
+                  "value": {
+                    "action": "sleep_timer",
+                    "seconds": 1800
+                  }
+                },
+                "night_light": {
+                  "value": {
+                    "action": "night_light",
+                    "color": {
+                      "r": 255,
+                      "g": 120,
+                      "b": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "x-permission": "per action: play, chapter, restart, pause, stop, skip or volume"
+      }
+    },
+    "/speakers": {
+      "get": {
+        "summary": "List speakers (speaker-controller contract)",
+        "description": "The key's players as speakers. `playing` is `idle`, `stream` or `other`; `stream_url` is the stream playing, for a key with `cards.read`. A speaker bridge reads this before starting a player, to decide for itself whether to take over.",
+        "x-permission": "players.read",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeakerList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/speakers/{id}/play": {
+      "post": {
+        "summary": "Play a stream on a speaker",
+        "description": "Starts the key's card whose stream track is exactly `stream_url`. The address is only compared with saved cards, never fetched by Kit & Bard. Sent over whatever the player is doing, unless `occupancy` is `if_idle`: then a player that is already playing is left alone and the answer is `in_use`.",
+        "x-permission": "play",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpeakerPlay"
+              },
+              "examples": {
+                "speaker_bridge": {
+                  "value": {
+                    "stream_url": "https://bridge.example/s/AbCd1234"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sent to the player.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeakerResult"
+                },
+                "example": {
+                  "result": "sent"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "description": "not_allowed: the player, card or control is outside this key, or the key lacks the permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "no_source: no card of this key streams that address. Make one in Kit & Bard Studio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "offline: the player is asleep and cannot be woken remotely; closed: the key is paused or outside its hours; in_use: `if_idle` was asked for and the player is already playing.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/speakers/{id}/stop": {
+      "post": {
+        "summary": "Stop a speaker",
+        "description": "Stops the player, whatever it is playing.",
+        "x-permission": "stop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sent to the player.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpeakerResult"
+                },
+                "example": {
+                  "result": "sent"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "description": "not_allowed: the player, card or control is outside this key, or the key lacks the permission.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "no_source: no card of this key streams that address. Make one in Kit & Bard Studio.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "offline: the player is asleep and cannot be woken remotely; closed: the key is paused or outside its hours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/players/{id}/battery": {
+      "get": {
+        "summary": "Battery history of one player",
+        "description": "Recent battery readings for one of the key's players, the same report the dashboard draws. Optional `from` and `to` (Unix milliseconds) narrow it.",
+        "x-permission": "battery.read",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "As the dashboard shows it; fields may be added."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/players/pause-all": {
+      "post": {
+        "summary": "Pause every playing player",
+        "description": "Pauses each of the key's players that is playing, at its current state. One request counts as one command against the rate limit.",
+        "x-permission": "pause_all",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerPauseResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/routines/today": {
+      "get": {
+        "summary": "Today's routines on one player",
+        "description": "The routines planned today for one of the key's players, with their status.",
+        "x-permission": "routines.read",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "player",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "As the dashboard shows it; fields may be added."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/routines/{id}/run": {
+      "post": {
+        "summary": "Run a routine now",
+        "description": "Starts the routine on one of the key's players now. Its commands appear in the command log under the routine's name.",
+        "x-permission": "routines.run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineRunRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "As the dashboard shows it; fields may be added."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/routines/{id}/skip": {
+      "post": {
+        "summary": "Skip one of today's start times",
+        "description": "Skips one planned start of the routine on one of the key's players. `slot` is \"YYYY-MM-DD HH:MM\".",
+        "x-permission": "routines.run",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutineSlotRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "As the dashboard shows it; fields may be added."
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/InvalidKey"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "apiKey": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "An API key from Settings > API keys."
+      }
+    },
+    "schemas": {
+      "HeraldPlayer": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "shell_colour": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "connection": {
+            "type": "string"
+          },
+          "commandable": {
+            "type": "boolean"
+          },
+          "can_control": {
+            "type": "boolean"
+          },
+          "can_control_playback": {
+            "type": "boolean"
+          },
+          "can_start_card": {
+            "type": "boolean"
+          },
+          "card_presence": {
+            "type": "string"
+          },
+          "playback": {
+            "type": "string"
+          },
+          "card_id": {
+            "type": "string"
+          },
+          "card_title": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "chapter_key": {
+            "type": "string"
+          },
+          "chapter_title": {
+            "type": "string"
+          },
+          "track_key": {
+            "type": "string"
+          },
+          "track_title": {
+            "type": "string"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "position_observed_at": {
+            "type": "integer",
+            "description": "Unix time in milliseconds. Position and duration are in seconds."
+          },
+          "volume": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "volume_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day_mode": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day_night": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Schedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "battery": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "charging": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "model",
+          "shell_colour",
+          "online",
+          "connection",
+          "commandable",
+          "can_control",
+          "can_control_playback",
+          "can_start_card",
+          "card_presence",
+          "playback",
+          "card_id",
+          "card_title",
+          "cover",
+          "chapter_key",
+          "chapter_title",
+          "track_key",
+          "track_title",
+          "position",
+          "duration",
+          "position_observed_at",
+          "volume",
+          "volume_max",
+          "day_mode",
+          "day_night",
+          "battery",
+          "charging"
+        ]
+      },
+      "HeraldCard": {
+        "type": "object",
+        "properties": {
+          "shelf_position": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "series": {
+            "type": "string"
+          },
+          "added_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "played_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "favourite": {
+            "type": "boolean"
+          },
+          "stars": {
+            "type": "integer"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "cover",
+          "series",
+          "added_at",
+          "played_at",
+          "favourite",
+          "stars",
+          "people"
+        ]
+      },
+      "HeraldPerson": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "colour",
+          "players"
+        ]
+      },
+      "JukeboxState": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "controls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "string",
+            "enum": [
+              "",
+              "paused",
+              "schedule"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "theme": {
+            "type": "string"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeraldPlayer"
+            }
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeraldPerson"
+            }
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeraldCard"
+            }
+          },
+          "revision": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "controls",
+          "open",
+          "closed",
+          "status",
+          "theme",
+          "players",
+          "people",
+          "cards",
+          "revision"
+        ]
+      },
+      "HeraldCardDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "cover": {
+            "type": "string"
+          },
+          "chapters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeraldChapter"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "cover",
+          "chapters"
+        ]
+      },
+      "HeraldChapter": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "label",
+          "icon"
+        ]
+      },
+      "HeraldPlayersEvent": {
+        "type": "object",
+        "properties": {
+          "open": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeraldPlayer"
+            }
+          },
+          "viewers": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open",
+          "closed",
+          "status",
+          "players",
+          "viewers"
+        ],
+        "description": "JSON data in a players event. Replace the player list and open, closed and status fields with this snapshot."
+      },
+      "HeraldPopular": {
+        "type": "object",
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "cards",
+          "recent"
+        ]
+      },
+      "PlayerCommandReceipt": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "sent"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "Schedule": {
+        "type": "object",
+        "properties": {
+          "day_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "night_max": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "day_starts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "night_starts": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "day_max",
+          "night_max",
+          "day_starts",
+          "night_starts"
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "Command": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "play"
+                ]
+              },
+              "card_id": {
+                "type": "string"
+              },
+              "chapter_key": {
+                "type": "string"
+              },
+              "person_id": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "action",
+              "card_id"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "pause",
+                  "resume",
+                  "previous",
+                  "next",
+                  "restart",
+                  "stop",
+                  "volume_up",
+                  "volume_down"
+                ]
+              }
+            },
+            "required": [
+              "action"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "volume_set"
+                ]
+              },
+              "level": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 16
+              }
+            },
+            "required": [
+              "action",
+              "level"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "play_stream"
+                ]
+              },
+              "stream_url": {
+                "type": "string",
+                "maxLength": 4096
+              },
+              "card_id": {
+                "type": "string",
+                "description": "Names the card when two of the key's cards stream the same address (stream_ambiguous)."
+              }
+            },
+            "required": [
+              "action",
+              "stream_url"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "sleep_timer"
+                ]
+              },
+              "seconds": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 43200,
+                "description": "0 clears the timer"
+              }
+            },
+            "required": [
+              "action",
+              "seconds"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": [
+                  "night_light"
+                ]
+              },
+              "color": {
+                "type": "object",
+                "properties": {
+                  "r": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  },
+                  "g": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  },
+                  "b": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 255
+                  }
+                },
+                "required": [
+                  "r",
+                  "g",
+                  "b"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "color"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "HeraldKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "preset": {
+            "type": "string",
+            "enum": [
+              "jukebox",
+              "speaker_bridge",
+              "automation",
+              "read_only",
+              "custom"
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "all_players": {
+            "type": "boolean"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "all_cards": {
+            "type": "boolean"
+          },
+          "open": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "string",
+            "enum": [
+              "",
+              "paused",
+              "schedule"
+            ]
+          },
+          "expires_at": {
+            "type": "integer",
+            "description": "Unix milliseconds; 0 never"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "preset",
+          "permissions",
+          "all_players",
+          "players",
+          "all_cards",
+          "open",
+          "closed",
+          "expires_at"
+        ]
+      },
+      "HeraldPlayers": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeraldPlayer"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "players"
+        ]
+      },
+      "HeraldCards": {
+        "type": "object",
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeraldCard"
+            }
+          }
+        },
+        "required": [
+          "cards"
+        ]
+      },
+      "HeraldPeople": {
+        "type": "object",
+        "properties": {
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HeraldPerson"
+            }
+          }
+        },
+        "required": [
+          "people"
+        ]
+      },
+      "Speaker": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "playing": {
+            "type": "string",
+            "enum": [
+              "idle",
+              "stream",
+              "other"
+            ]
+          },
+          "stream_url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "online",
+          "playing",
+          "stream_url"
+        ]
+      },
+      "SpeakerList": {
+        "type": "object",
+        "properties": {
+          "speakers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Speaker"
+            }
+          }
+        },
+        "required": [
+          "speakers"
+        ]
+      },
+      "SpeakerPlay": {
+        "type": "object",
+        "properties": {
+          "stream_url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 4096
+          },
+          "occupancy": {
+            "type": "string",
+            "enum": [
+              "takeover",
+              "if_idle"
+            ],
+            "default": "takeover",
+            "description": "`if_idle` refuses with `in_use` instead of interrupting a player that is already playing."
+          }
+        },
+        "required": [
+          "stream_url"
+        ],
+        "additionalProperties": false
+      },
+      "SpeakerResult": {
+        "type": "object",
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "sent"
+            ]
+          }
+        },
+        "required": [
+          "result"
+        ]
+      },
+      "RoutineRunRequest": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id"
+        ],
+        "additionalProperties": false
+      },
+      "RoutineSlotRequest": {
+        "type": "object",
+        "properties": {
+          "player_id": {
+            "type": "string"
+          },
+          "slot": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "slot"
+        ],
+        "additionalProperties": false
+      },
+      "PlayerPauseResponse": {
+        "type": "object",
+        "properties": {
+          "players": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "sent, skipped (not playing), changed, unavailable, not_sent or unconfirmed"
+                }
+              },
+              "required": [
+                "id",
+                "status"
+              ]
+            }
+          }
+        },
+        "required": [
+          "players"
+        ]
+      }
+    },
+    "responses": {
+      "InvalidKey": {
+        "description": "Missing, rotated or revoked key (key_not_found).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Control disabled or browser origin refused (control_off, origin_not_allowed).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "RateLimited": {
+        "description": "Rate limited. At most two commands per second per key with a burst of six. Repeated invalid keys are also limited per address.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unavailable": {
+        "description": "Service unavailable or command outcome unconfirmed. Refresh state before offering another press.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Player, card or listener outside this key, or unavailable resource.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "InvalidRequest": {
+        "description": "Invalid request or command fields.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Read state again. Possible codes include key_closed (schedule), key_paused (parent pause), player_asleep, chapter_unavailable and nothing_playing.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "UnsupportedMediaType": {
+        "description": "Send application/json for commands.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    }
+  }
+}

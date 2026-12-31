@@ -1,0 +1,75 @@
+# syntax=docker/dockerfile:1.7
+# Multi-arch self-contained release Dockerfile for linux/amd64 and linux/arm64.
+# Build example:
+#   docker buildx build --platform linux/amd64,linux/arm64 -f deploy/Dockerfile.release \
+#     --build-arg KB_VERSION=0.1.0 \
+#     --build-arg KB_SOURCE_URL=https://github.com/clevermischief/kit-and-bard .
+
+FROM --platform=$BUILDPLATFORM node:24-bookworm-slim@sha256:55fb5f5a527ea2c5c4a95f963e48ef90aa38c7b346054fdc8ee9957a2b55d205 AS web-build
+WORKDIR /src/web
+COPY web/package.json web/package-lock.json web/.npmrc ./
+RUN npm ci
+COPY localization /src/localization
+COPY scripts/localization /src/scripts/localization
+COPY web /src/web
+RUN npm run build
+
+FROM --platform=$BUILDPLATFORM golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff AS go-build
+ARG TARGETOS
+ARG TARGETARCH
+ARG KB_VERSION=0.1.0
+ARG KB_SOURCE_URL=https://github.com/clevermischief/kit-and-bard
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN go mod download
+COPY cmd /src/cmd
+COPY internal /src/internal
+COPY web/embed.go /src/web/embed.go
+COPY --from=web-build /src/web/dist/app /src/web/dist/app
+RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} go build \
+    -tags nodynamic -trimpath \
+    -ldflags "-s -w -X main.releaseVersion=${KB_VERSION} -X main.sourceURL=${KB_SOURCE_URL}" \
+    -o /out/kitandbard ./cmd/kitandbard \
+    && chmod 0555 /out/kitandbard
+
+FROM --platform=$TARGETPLATFORM golang:1.26.12-bookworm@sha256:3b99e9aac875be108f84977411858dff8155b1ee26f154a4c025139f7b3353ff AS helpers
+ARG TARGETARCH
+WORKDIR /stage
+COPY deploy/fetch_7zip.py deploy/fetch_ffmpeg.py ./
+RUN python3 fetch_7zip.py /helpers "${TARGETARCH}" \
+    && python3 fetch_ffmpeg.py /helpers "${TARGETARCH}" \
+    && chmod 0555 /helpers/7zz /helpers/ffmpeg \
+    && chmod 0444 /helpers/7zip-License.txt /helpers/ffmpeg-LICENSE.txt \
+    && mkdir -p /ffmpeg-runtime \
+    && ldd /helpers/ffmpeg | awk '/=> \// {print $3} $1 ~ /^\// {print $1}' | sort -u | while read -r lib; do \
+         dest="/ffmpeg-runtime$(dirname "$lib")"; \
+         mkdir -p "$dest"; \
+         cp -L "$lib" "/ffmpeg-runtime$lib"; \
+         chmod 0555 "/ffmpeg-runtime$lib"; \
+       done \
+    && cp /etc/ssl/certs/ca-certificates.crt /helpers/ca-certificates.crt \
+    && chmod 0444 /helpers/ca-certificates.crt
+
+FROM scratch
+ARG KB_VERSION=0.1.0
+ARG KB_SOURCE_URL=https://github.com/clevermischief/kit-and-bard
+LABEL org.opencontainers.image.title="Kit & Bard" \
+      org.opencontainers.image.description="Self-hosted dashboard and Make-Your-Own card studio for Yoto players" \
+      org.opencontainers.image.source="${KB_SOURCE_URL}" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.version="${KB_VERSION}"
+COPY --from=helpers /helpers/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+COPY --from=helpers /helpers/7zz /usr/local/bin/7zz
+COPY --from=helpers /helpers/7zip-License.txt /usr/local/share/7zip/License.txt
+ENV DATA_DIR=/data AUTH_MODE=admin LISTEN_ADDR=:8080
+ENV SEVENZIP=/usr/local/bin/7zz
+COPY --from=helpers /ffmpeg-runtime/ /
+COPY --from=helpers /helpers/ffmpeg /usr/local/bin/ffmpeg
+COPY --from=helpers /helpers/ffmpeg-LICENSE.txt /usr/local/share/ffmpeg/LICENSE.txt
+ENV FFMPEG_PATH=/usr/local/bin/ffmpeg
+COPY --from=go-build /out/kitandbard /kitandbard
+USER 1002:100
+WORKDIR /data
+WORKDIR /
+EXPOSE 8080
+ENTRYPOINT ["/kitandbard"]
