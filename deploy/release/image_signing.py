@@ -28,9 +28,9 @@ import release_key
 from verify_image import BUNDLE, HELPER_SOURCES, PUBLIC, PURPOSE, RECORD, RECORD_HASH
 import verify_image
 
-# SHA-256 of the one trusted signers file. Empty until the release key exists: a real
-# signature cannot be made or accepted here before this names the reviewed file.
-RELEASE_SIGNERS_SHA256 = ""
+# SHA-256 of the one trusted signers file. A real signature is made or accepted only with
+# exactly that file. An empty value would refuse every real signature.
+RELEASE_SIGNERS_SHA256 = "35e7b14d1bf342a3d57f4f4e94e04b00e94ca2e3f07e2b48b2801059b7ce3db5"
 KEY_FILE = re.compile(
     rb"-----BEGIN PUBLIC KEY-----\r?\n[A-Za-z0-9+/=\r\n]+-----END PUBLIC KEY-----\r?\n?"
 )

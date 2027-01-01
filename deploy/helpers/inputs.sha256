@@ -9,3 +9,5 @@ cfe1f0b8dc1fa211ce5a45b3725cc38b29f88667f1140ebdca6de35cf9c6f1fd  https://deb.de
 b8298be16aeeb96a889c6afed0a8e2241b47452e89cc81fe65ea849d5c740fcb  https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0.orig.tar.gz
 59f7f7763a0c355e3f27ff9e7ac80d06382b29939361a87e7b139226bfe7402e  https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1.debian.tar.xz
 3aed0b189189c744dc9f4b74798a51d3e512ea85e492568db788a927c88e20ba  https://deb.debian.org/debian/pool/main/g/gcc-12/gcc-12_12.2.0-14+deb12u1.dsc
+934942a985b2efd7a8c122cb1d42cd87911cf6ac365c545938619fcf268ea8f4  https://snapshot.debian.org/archive/debian-security/20261020T211310Z/pool/updates/main/c/ca-certificates/ca-certificates_20250419~deb12u2.tar.xz
+a041820e6feb1effe0598f80e02fb62a40ef312678b85cfbb57d2864d0b5c0b7  https://snapshot.debian.org/archive/debian-security/20261020T211310Z/pool/updates/main/c/ca-certificates/ca-certificates_20250419~deb12u2.dsc

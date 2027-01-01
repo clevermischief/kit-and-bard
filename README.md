@@ -2,18 +2,18 @@
 
 Manage Yoto players and make cards from a browser on your home network. **Players** shows what’s playing, controls playback, and manages your library and routines. **Studio** lets you arrange audio, draw icons, and publish Make Your Own cards.
 
-The **0.1.0-rc.1** release candidate includes Players, a preview of Studio, and Herald API v1. Hardware testing covers the third-generation Yoto Player and Yoto Mini (`mini` and `minie`).
+Release **0.1.0** includes Players, a preview of Studio, and Herald API v1. Hardware testing covers the third-generation Yoto Player and Yoto Mini (`mini` and `minie`).
 
 ## Run it locally
 
 With Docker and Docker Compose installed, run these commands from a fresh source checkout in a POSIX shell. The first build downloads dependencies. Choose a new installation folder and keep it for future starts.
 
 ```sh
-docker build -f deploy/Dockerfile.release --build-arg KB_VERSION=0.1.0-rc.1 -t kitandbard:0.1.0-rc.1 .
+docker build -f deploy/Dockerfile.release --build-arg KB_VERSION=0.1.0 -t kitandbard:0.1.0 .
 mkdir kitandbard-local
 cp deploy/public/compose.yaml kitandbard-local/
 cd kitandbard-local
-printf 'KB_IMAGE=kitandbard:0.1.0-rc.1\n' > .env
+printf 'KB_IMAGE=kitandbard:0.1.0\n' > .env
 docker compose up -d
 docker compose logs kitandbard
 ```

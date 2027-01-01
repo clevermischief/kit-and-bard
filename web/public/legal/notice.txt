@@ -1,0 +1,19 @@
+Kit & Bard
+Copyright 2026 Kit & Bard contributors
+
+SPDX-License-Identifier: AGPL-3.0-only
+
+Original application code, tests, build scripts, interface text, server
+alerts, their translations and localization sources are available under
+the GNU Affero General Public License, version 3 only. See LICENSE.
+The software is provided without warranty to the extent allowed by law.
+
+Original standalone user guides and their translations use CC BY 4.0.
+See legal/licenses/CC-BY-4.0.txt and docs/licensing.md for attribution,
+exceptions and the boundary of this grant.
+
+Preserve applicable third-party notices. The scanner crate has a separate
+Apache-2.0 declaration. See THIRD_PARTY_NOTICES.md and TRADEMARKS.md.
+
+Kit & Bard is independent of Yoto. No rights to upstream services, media
+or trademarks are granted by the application license.

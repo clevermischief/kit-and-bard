@@ -56,13 +56,16 @@ class PinTests(TempDirTests):
         }
         for archive, digest in fetch_7zip.BUILDS.values():
             self.assertEqual(pinned[archive], digest)
-        self.assertEqual(len(pinned), 11)
+        self.assertEqual(len(pinned), 13)
 
     def test_malformed_or_repeated_lines_are_refused(self) -> None:
         good = "a" * 64 + "  https://downloads.example/pool/one.tar.xz"
         listing = self.root / "inputs.sha256"
         listing.write_text(good + "\n", encoding="utf-8")
         self.assertEqual(helpers.pins(listing)[0][2], "one.tar.xz")
+        # Debian writes a stable update of a native package with a tilde.
+        listing.write_text(good.replace("one", "one_1~deb12u2") + "\n", encoding="utf-8")
+        self.assertEqual(helpers.pins(listing)[0][2], "one_1~deb12u2.tar.xz")
         for bad in (
             good.replace("https://", "http://"),
             good.replace("a" * 64, "a" * 63),
@@ -233,6 +236,7 @@ class VerifyTests(TempDirTests):
             SHARE + "helpers/NOTICE.md": b"notice",
             SHARE + "helpers/glibc-copyright": b"glibc",
             SHARE + "helpers/GCC-copyright": b"GCC",
+            SHARE + "helpers/ca-certificates-copyright": b"certificates",
             SHARE + "helpers/LAME-COPYING": b"LAME",
             SHARE + "helpers/sources.sha256": SOURCE_LINE,
         }
@@ -274,7 +278,12 @@ class VerifyTests(TempDirTests):
             helpers.verify(missing, "arm64", SOURCE_LINE)
 
     def test_a_package_without_a_licence_text_or_source_digest_is_refused(self) -> None:
-        for name in ("7zip-License.txt", "helpers/LAME-COPYING", "helpers/sources.sha256"):
+        for name in (
+            "7zip-License.txt",
+            "helpers/LAME-COPYING",
+            "helpers/ca-certificates-copyright",
+            "helpers/sources.sha256",
+        ):
             name = name if "/" not in name else SHARE + name
             with self.assertRaisesRegex(ValueError, "Missing helper materials.*" + re.escape(name)):
                 helpers.verify(self.package(change={name: None}), "amd64", SOURCE_LINE)
@@ -336,7 +345,7 @@ class RecipeTests(unittest.TestCase):
             self.assertIn(pinned, addresses)
             self.assertIn(shown, image_notice)
             self.assertIn(shown, inventory)
-        for version in ("2.36-9+deb12u14", "12.2.0-14+deb12u1"):
+        for version in ("2.36-9+deb12u14", "12.2.0-14+deb12u1", "20250419~deb12u2"):
             self.assertIn(version + ".dsc", addresses)
             self.assertIn(f"'{version}'", runtime)
             self.assertIn(version, inventory)

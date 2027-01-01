@@ -21,7 +21,7 @@
 3. Build a static Linux binary (`CGO_ENABLED=0` requires `-tags nodynamic`):
    ```bash
    CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -tags nodynamic -trimpath \
-     -ldflags "-s -w -X main.releaseVersion=0.1.0-rc.1 -X main.sourceURL=https://github.com/clevermischief/kit-and-bard" \
+     -ldflags "-s -w -X main.releaseVersion=0.1.0 -X main.sourceURL=https://github.com/clevermischief/kit-and-bard" \
      -o kitandbard ./cmd/kitandbard
    ```
 
@@ -44,7 +44,7 @@ All automated tests run completely offline using local fakes, replay fixtures, a
 ```bash
 docker buildx build --platform linux/amd64,linux/arm64 \
   -f deploy/Dockerfile.release \
-  --build-arg KB_VERSION=0.1.0-rc.1 \
+  --build-arg KB_VERSION=0.1.0 \
   --build-arg KB_SOURCE_URL=https://github.com/clevermischief/kit-and-bard \
   --output type=oci,dest=kitandbard.tar .
 ```

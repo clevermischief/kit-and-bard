@@ -12,18 +12,43 @@ import unittest
 from unittest.mock import patch
 
 import dependency_notices as notices
+import rust_notices
 
 ROOT = notices.ROOT
 # SHA-256 of the Apache License 2.0 text as the Apache Software Foundation publishes it at
 # https://www.apache.org/licenses/LICENSE-2.0.txt.
 APACHE_2_0 = "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+# SHA-256 of the GNU Affero General Public License 3.0 text as the Free Software Foundation
+# publishes it at https://www.gnu.org/licenses/agpl-3.0.txt.
+AGPL_3_0 = "0d96a4ff68ad6d4b6f1f30f713b18d5184912ba8dd389f86aa7710db079abcb0"
 IMAGE = "registry.example/node@sha256:" + "a" * 64
 ALPHA = f"{notices.GO_MODULE}: example.org/alpha v1.2.3"
 LEFT = f"{notices.NPM}: left 1.0.0"
+RUST = f"{notices.RUST} 1.90.1 in the card scanner"
+# What a toolchain's COPYRIGHT-library.html holds: its own files, then one part per crate.
+LIBRARY = """<html><body><h1>Copyright notices</h1>
+<h2 id="short-version">Short version</h2>
+The library is under Apache 2.0 and MIT terms.
+<div><p><b>File/Directory:</b> <code>.</code></p>
+<p><b>License:</b> Apache-2.0 OR MIT</p><p><b>Copyright:</b> The library authors</p>
+<div><p><b>File/Directory:</b> <code>tables</code></p>
+<p><b>License:</b> (Tables-1.0 AND MIT)</p></div></div>
+<h2 id="out-of-tree-dependencies">Out-of-tree dependencies</h2>
+{crates}</body></html>
+"""
 
 
 def terms(holder: str) -> str:
     return f"Copyright (c) {holder}\n\n" + "Permission is granted to use this software.\n" * 12
+
+
+def crate(name: str, expression: str, files: dict[str, str]) -> str:
+    """One crate as the toolchain's document shows it."""
+    notes = "".join(
+        f"<details><summary><code>{file}</code></summary><pre>\n{text}</pre></details>"
+        for file, text in files.items()
+    )
+    return f"<h3>\N{PACKAGE} {name}</h3><p><b>License:</b> {expression}</p>{notes}\n"
 
 
 def put(path: Path, text: str) -> None:
@@ -48,7 +73,7 @@ class Fixture(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         root = Path(temp.name)
         self.repo, self.go, self.cache = root / "repo", root / "go", root / "mod"
-        self.modules = root / "node_modules"
+        self.modules, self.rust = root / "node_modules", root / "rust"
         put(
             self.repo / "go.mod",
             "module example\n\ngo 1.30.1\n\nrequire (\n\texample.org/alpha v1.2.3\n"
@@ -68,6 +93,31 @@ class Fixture(unittest.TestCase):
             put(self.modules / name / "package.json", json.dumps({"version": version}))
             put(self.modules / name / "LICENSE", terms(f"{name} authors"))
         put(self.repo / "legal/licenses/SecLists-MIT.txt", terms("List authors"))
+        put(self.repo / "legal/licenses/Pwdb-Public-MIT.txt", terms("Second list authors"))
+        put(self.repo / "LICENSE", terms("App authors"))
+        put(self.repo / "NOTICE", "Kit & Bard\nCopyright App authors\n")
+        put(
+            self.repo / rust_notices.CRATE / "rust-toolchain.toml",
+            '[toolchain]\nchannel = "1.90.1"\n',
+        )
+        self.library = self.rust / rust_notices.DOCUMENT
+        crates = crate(
+            "heap-0.2.1",
+            "MIT/Apache-2.0",
+            {"LICENSE-MIT": terms("Heap &#38; co"), "NOTE": "Shared\n"},
+        )
+        crates += crate(
+            "fast-hash-1.0.0", "MIT", {"LICENSE": terms("Hash authors"), "NOTE": "Shared\n"}
+        )
+        crates += crate("console-3.0.0", "MIT", {"LICENSE": terms("Console authors")})
+        put(self.library, LIBRARY.format(crates=crates))
+        for name in ("Apache-2.0", "MIT", "Tables-1.0"):
+            put(self.library.parent / f"licenses/{name}.txt", terms(f"{name} terms"))
+        for name in ("core", "heap", "fast_hash"):
+            put(
+                self.rust / "lib/rustlib" / rust_notices.TARGET / f"lib/lib{name}-0123abcd.rlib",
+                "x",
+            )
         put(self.repo / "legal/licenses/Apache-2.0.txt", terms("Table authors"))
         put(
             self.repo / notices.INVENTORY,
@@ -78,7 +128,8 @@ class Fixture(unittest.TestCase):
 
     def write(self) -> None:
         notices.write_server(self.repo, self.go, self.cache)
-        notices.write_web(self.repo, self.modules, self.packages)
+        notices.write_web(self.repo, self.modules, self.rust, self.packages)
+        notices.write_own(self.repo)
 
     def problems(self) -> list[str]:
         return notices.problems(self.repo, self.packages)
@@ -104,7 +155,8 @@ class PinTests(Fixture):
         )
         self.assertEqual(self.held(notices.SERVER)[ALPHA], {"LICENSE": terms("Alpha authors")})
         self.assertEqual(
-            set(self.held(notices.WEB)), {LEFT, f"{notices.NPM}: builder 2.0.0", notices.PATTERNS}
+            set(self.held(notices.WEB)),
+            {LEFT, f"{notices.NPM}: builder 2.0.0", notices.PATTERNS, RUST},
         )
         self.assertEqual(self.held(notices.WEB)[LEFT], {"LICENSE": terms("left authors")})
         self.assertEqual(self.problems(), [])
@@ -143,6 +195,22 @@ class PinTests(Fixture):
                 "which is not pinned"
             ],
         )
+
+    def test_another_rust_toolchain_needs_its_text(self) -> None:
+        change(self.repo / rust_notices.CRATE / "rust-toolchain.toml", "1.90.1", "1.91.0")
+        self.assertEqual(
+            self.problems(),
+            [
+                f"{notices.WEB} has no license text for {notices.RUST} 1.91.0 in the card scanner",
+                f"{notices.WEB} holds a text for {RUST}, which is not pinned",
+            ],
+        )
+
+    def test_served_copy_of_the_app_license_must_follow_it(self) -> None:
+        put(self.repo / "LICENSE", terms("Somebody else"))
+        self.assertEqual(self.problems(), ["web/public/legal/license.txt is not a copy of LICENSE"])
+        (self.repo / "web/public/legal/notice.txt").unlink()
+        self.assertIn("web/public/legal/notice.txt is not a copy of NOTICE", self.problems())
 
     def test_another_go_release_needs_its_text(self) -> None:
         change(self.repo / "go.mod", "go 1.30.1", "go 1.30.2")
@@ -201,6 +269,16 @@ class PinTests(Fixture):
             ],
         )
 
+    def test_second_password_source_must_keep_its_license_too(self) -> None:
+        change(self.repo / notices.SERVER, "Second list authors", "Nobody at all")
+        self.assertEqual(
+            self.problems(),
+            [
+                f"{notices.SERVER}: the text for {notices.PASSWORDS} differs from "
+                "legal/licenses/Pwdb-Public-MIT.txt"
+            ],
+        )
+
 
 class SourceTests(Fixture):
     def test_module_without_a_license_file_is_refused(self) -> None:
@@ -220,6 +298,63 @@ class SourceTests(Fixture):
         put(self.go / "VERSION", "go1.29.9\n")
         with self.assertRaisesRegex(ValueError, "holds go1.29.9, and go.mod names go1.30.1"):
             self.write()
+
+    def test_rust_notices_hold_the_target_crates_and_the_named_texts(self) -> None:
+        held = dict(rust_notices.files(self.rust))
+        own = held[rust_notices.OWN]
+        self.assertTrue(own.startswith("Short version\n\nThe library is under Apache 2.0 and MIT"))
+        self.assertIn("File/Directory: tables\n\nLicense: (Tables-1.0 AND MIT)\n", own)
+        self.assertIn("\nfast-hash-1.0.0: MIT\nheap-0.2.1: MIT/Apache-2.0\n", own)
+        self.assertNotIn("console", "".join(held) + "".join(held.values()))
+        # An escaped character is read back, and one text under two names is written once.
+        self.assertEqual(held["heap-0.2.1/LICENSE-MIT"], terms("Heap & co"))
+        self.assertEqual(held["heap-0.2.1/NOTE, fast-hash-1.0.0/NOTE"], "Shared\n")
+        for name in ("Apache-2.0", "MIT", "Tables-1.0"):
+            self.assertEqual(held[f"licenses/{name}.txt"], terms(f"{name} terms"))
+
+    def test_rust_document_without_a_named_text_or_a_crate_file_is_refused(self) -> None:
+        (self.library.parent / "licenses/Tables-1.0.txt").unlink()
+        with self.assertRaisesRegex(ValueError, r"Tables-1\.0\.txt is missing"):
+            self.write()
+        self.assertFalse((self.repo / notices.WEB).exists())
+        put(self.library.parent / "licenses/Tables-1.0.txt", terms("Tables"))
+        change(
+            self.library, "<summary><code>LICENSE-MIT</code></summary>", "<summary>none</summary>"
+        )
+        change(
+            self.library,
+            "<summary><code>NOTE</code></summary><pre>\nShared\n</pre></details>\n<h3>",
+            "</details>\n<h3>",
+        )
+        with self.assertRaisesRegex(ValueError, "gives no license file for heap-0.2.1"):
+            self.write()
+
+    def test_toolchain_without_the_target_or_the_document_is_refused(self) -> None:
+        shutil.rmtree(self.rust / "lib")
+        with self.assertRaisesRegex(ValueError, "holds no standard library for wasm32"):
+            self.write()
+        self.library.unlink()
+        with self.assertRaisesRegex(ValueError, "COPYRIGHT-library.html is missing"):
+            self.write()
+
+    def test_another_rust_toolchain_on_this_computer_is_refused(self) -> None:
+        def answer(command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
+            self.assertEqual(options["cwd"], self.repo / rust_notices.CRATE)
+            self.assertEqual(options["env"]["RUSTUP_AUTO_INSTALL"], "0")  # type: ignore[index]
+            out = "rustc 1.89.0 (abc 2030-01-01)\n" if command[1] == "--version" else "/toolchain\n"
+            return subprocess.CompletedProcess(command, 0, out, "")
+
+        with (
+            patch.object(rust_notices.shutil, "which", return_value="rustc"),
+            patch.object(rust_notices.subprocess, "run", side_effect=answer),
+        ):
+            with self.assertRaisesRegex(ValueError, "rustc is 1.89.0, and .* pins 1.90.1"):
+                rust_notices.installed(self.repo)
+            change(self.repo / rust_notices.CRATE / "rust-toolchain.toml", "1.90.1", "1.89.0")
+            self.assertEqual(rust_notices.installed(self.repo), Path("/toolchain"))
+        change(self.repo / rust_notices.CRATE / "rust-toolchain.toml", "1.89.0", "stable")
+        with self.assertRaisesRegex(ValueError, "names no exact toolchain version"):
+            rust_notices.pinned(self.repo)
 
     def test_another_installed_package_version_is_refused(self) -> None:
         put(self.modules / "left/package.json", json.dumps({"version": "0.9.0"}))
@@ -322,10 +457,39 @@ class TrackedTreeTests(unittest.TestCase):
         self.assertIn(f"MIT License, {credit}.", header)
         held = notices.sections(notices.read(ROOT / notices.SERVER))[notices.PASSWORDS]
         self.assertIn(credit, held["legal/licenses/SecLists-MIT.txt"])
+        # The first of the two lists comes from a project with its own copyright line.
+        second = "Copyright (c) 2020 Ata Hak\u00e7\u0131l"
+        self.assertIn("https://github.com/ignis-sec/Pwdb-Public", header)
+        self.assertIn(second, held["legal/licenses/Pwdb-Public-MIT.txt"])
+
+    def test_scanner_notice_holds_the_allocator_credit_of_the_pinned_toolchain(self) -> None:
+        # The scanner's module holds code of the standard library's allocator, dlmalloc.
+        # Its MIT text names this holder: https://github.com/alexcrichton/dlmalloc-rs
+        title = notices.rust_title(ROOT)
+        held = notices.sections(notices.read(ROOT / notices.WEB))[title]
+        mit = [text for name, text in held.items() if "dlmalloc-" in name and "LICENSE-MIT" in name]
+        self.assertEqual(len(mit), 1)
+        self.assertTrue(
+            mit[0].startswith("Copyright (c) 2014 Alex Crichton\n\nPermission is hereby")
+        )
+        self.assertIn("File/Directory: library/core/src/unicode", held[rust_notices.OWN])
+        unicode_terms = held["licenses/Unicode-3.0.txt"]
+        self.assertIn("COPYRIGHT AND PERMISSION NOTICE", unicode_terms)
+        self.assertIn("Unicode, Inc.", unicode_terms)
+
+    def test_app_terms_are_served_and_in_the_image(self) -> None:
+        self.assertEqual(hashlib.sha256((ROOT / "LICENSE").read_bytes()).hexdigest(), AGPL_3_0)
+        for served, source in notices.OWN.items():
+            self.assertEqual((ROOT / served).read_bytes(), (ROOT / source).read_bytes())
+        recipe = notices.read(ROOT / "deploy/Dockerfile.release")
+        self.assertIn(
+            "\nCOPY --chmod=0444 LICENSE NOTICE /usr/local/share/kitandbard/\n",
+            recipe.split("\nFROM scratch\n")[-1],
+        )
 
     def test_settings_and_the_build_use_the_same_names(self) -> None:
         about = notices.read(ROOT / "web/src/lib/components/AboutCard.svelte")
-        for name in (notices.SERVER, notices.WEB):
+        for name in (notices.SERVER, notices.WEB, *notices.OWN):
             self.assertIn(f'href="/{name.removeprefix("web/public/")}"', about)
         build = notices.read(ROOT / "web/vite.config.ts")
         self.assertIn(f'"./{notices.WEB.removeprefix("web/")}"', build)

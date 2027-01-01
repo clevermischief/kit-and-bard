@@ -87,6 +87,8 @@ ENV SEVENZIP=/usr/local/bin/7zz
 COPY --from=helpers /helpers/ffmpeg /usr/local/bin/ffmpeg
 COPY --from=helpers /helpers/ffmpeg-LICENSE.txt /usr/local/share/ffmpeg/LICENSE.txt
 ENV FFMPEG_PATH=/usr/local/bin/ffmpeg
+# The terms of Kit & Bard itself. The app also serves both files under /legal/.
+COPY --chmod=0444 LICENSE NOTICE /usr/local/share/kitandbard/
 COPY --from=go-build /out/kitandbard /kitandbard
 USER 1002:100
 WORKDIR /data

@@ -1,5 +1,6 @@
 """Offline checks of the release record, its endorsement and the boundary of test signing."""
 
+import base64
 import hashlib
 from http.client import HTTPConnection
 import json
@@ -17,6 +18,7 @@ import image_signing as signing
 import rehearsal
 import verify_image
 
+ROOT = Path(__file__).resolve().parents[2]
 KEY = b"-----BEGIN PUBLIC KEY-----\nYWJj\n-----END PUBLIC KEY-----\n"
 HELPER = b"synthetic helper sources\n"
 
@@ -265,6 +267,26 @@ class CosignTests(Fixture):
         client.check_key.assert_not_called()
         client.sign.assert_not_called()
         self.assertEqual(path.read_bytes(), b"prior")
+
+
+class PublishedKeyTests(unittest.TestCase):
+    """The signers file in the source, the pin and the release-key page name one key."""
+
+    def test_the_tracked_signers_file_is_the_pinned_one_and_the_page_shows_it(self):
+        raw = (ROOT / "deploy/release/kitandbard_allowed_signers").read_bytes()
+        self.assertEqual(hashlib.sha256(raw).hexdigest(), signing.RELEASE_SIGNERS_SHA256)
+        principal, kind, key = raw.decode().split()
+        self.assertEqual((principal, kind), ("kitandbard-release", "ssh-ed25519"))
+        self.assertEqual(raw.count(b"\n"), 1)
+        # An OpenSSH fingerprint is the unpadded base64 of the SHA-256 of the key bytes.
+        digest = hashlib.sha256(base64.b64decode(key, validate=True)).digest()
+        fingerprint = "SHA256:" + base64.b64encode(digest).decode().rstrip("=")
+        page = (ROOT / "docs/public/release-key.md").read_text(encoding="utf-8")
+        for shown in (raw.decode().strip(), signing.RELEASE_SIGNERS_SHA256, fingerprint):
+            self.assertEqual(page.count(shown), 1, shown)
+        address = "https://kitandbard.com/release-key/"
+        self.assertIn(f"({address}kitandbard_allowed_signers)", page)
+        self.assertIn(f"({address})", (ROOT / "INSTALL.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

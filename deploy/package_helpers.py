@@ -25,7 +25,7 @@ SOURCES = "helper-sources.zip"
 SHARE = "ffmpeg-runtime/usr/local/share/"
 # The ELF machine number and the loader of each target.
 TARGETS = {"amd64": (62, "lib64/ld-linux-x86-64.so.2"), "arm64": (183, "lib/ld-linux-aarch64.so.1")}
-PIN = re.compile(r"([0-9a-f]{64})  (https://\S+/([\w.+-]+))")
+PIN = re.compile(r"([0-9a-f]{64})  (https://\S+/([\w.+~-]+))")
 
 Pin = tuple[str, str, str]
 
@@ -120,6 +120,7 @@ def required_files(arch: str) -> tuple[set[str], set[str]]:
         SHARE + "ffmpeg/config.h",
         SHARE + "helpers/NOTICE.md",
         SHARE + "helpers/GCC-copyright",
+        SHARE + "helpers/ca-certificates-copyright",
         SHARE + "helpers/glibc-copyright",
         SHARE + "helpers/LAME-COPYING",
         SHARE + "helpers/sources.sha256",

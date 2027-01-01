@@ -1,6 +1,6 @@
 # Players & Studio guide
 
-The `0.1.0-rc.1` candidate includes **Players `0.1.0`** as the daily-driver home dashboard and **Studio `0.1.0`** as a preview card-making workspace.
+Release `0.1.0` includes **Players `0.1.0`** as the daily-driver home dashboard and **Studio `0.1.0`** as a preview card-making workspace.
 
 ## Players `0.1.0` (daily driver)
 

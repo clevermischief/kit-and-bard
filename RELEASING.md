@@ -34,7 +34,7 @@ Each of these needs its own explicit approval. One does not imply the next.
 - Git, Python 3.11 or newer, and Docker with Buildx. The build needs a builder that writes an OCI layout for two platforms, such as a `docker-container` builder with emulation for the other platform.
 - OpenSSH with `ssh-keygen -Y sign` and `-Y verify`.
 - [Cosign 3.1.7](https://github.com/sigstore/cosign/releases/tag/v3.1.7), the official program for Windows AMD64 or Linux AMD64. The signing tool refuses any other file. The two SHA-256 values are in [image_cosign.py](deploy/release/image_cosign.py). Compare them with the upstream checksum file before the first use.
-- A tool that copies an OCI layout to a registry and keeps every digest. The steps below use [Skopeo](https://github.com/containers/skopeo). Record its version with the release.
+- A way to copy the OCI layout to a registry that keeps every digest. The steps below use Docker itself, which needs its [containerd image store](https://docs.docker.com/engine/storage/containerd/). [Skopeo](https://github.com/containers/skopeo) does the same with `copy --all --preserve-digests`. Record the tool and its version with the release.
 - The release signers file, `kitandbard_allowed_signers`, and the release key fingerprint, each from your own record.
 
 All tools in `deploy/release` use the Python standard library only. Run their offline tests with `python3 -B -m unittest discover -s deploy/release -p "test_*.py"`.
@@ -48,6 +48,8 @@ release_key=/path/to/kitandbard_release      # private, stays where it is
 cosign_public=/path/to/cosign.pub            # public
 cosign_key=/path/to/cosign.key               # private, stays where it is
 ```
+
+If an SSH agent holds the release key, set `release_key` to the public key file and add `-U` to each `ssh-keygen -Y sign` command. OpenSSH then signs through the agent only.
 
 ## 1. Check the candidate
 
@@ -125,12 +127,17 @@ Copy the five files from `$work/image` into `$work/release`. That folder now hol
 
 Every step in this section writes outside your computer. Do one at a time, check it, and record it before the next.
 
-1. Sign in to one registry. Copy the layout under the exact version tag, keeping all digests.
+1. Sign in to one registry. Load the layout into Docker once. Then name the image by the digest of its index, with the exact version tag, and push it.
 
    ```sh
-   skopeo copy --all --preserve-digests "oci:$work/layout" \
-     "docker://ghcr.io/clevermischief/kit-and-bard:$version"
+   index=sha256:REPLACE_WITH_INDEX_FROM_RELEASE_JSON
+   tar -cf "$work/layout.tar" -C "$work/layout" .
+   docker load --input "$work/layout.tar"
+   docker tag "$index" "ghcr.io/clevermischief/kit-and-bard:$version"
+   docker push "ghcr.io/clevermischief/kit-and-bard:$version"
    ```
+
+   `docker load` reports a name that cannot be used, so refer to the image by `$index`. The digest that `docker push` prints must equal `index` in `release.json`. If it differs, stop: the copy changed the image.
 
 2. Read it back as a recipient with the [verifier](deploy/release/verify_image.py). It fetches the index by the digest in `release.json`, compares the bytes and checks the signature. While the repository is private, sign in with Docker and add `--docker`.
 
@@ -140,11 +147,11 @@ Every step in this section writes outside your computer. Do one at a time, check
    ```
 
    Pull the printed reference on each platform you can test, check `--version`, and rehearse the [installation](INSTALL.md) with it.
-3. Repeat steps 1 and 2 for `docker.io/clevermischief/kit-and-bard` and `hub`.
-4. For a stable version, add the minor tag and `latest` at each registry with the same copy command, for example `:0.1` and `:latest`. A version with a hyphen gets its exact tag only. Read each tag back and compare its digest with `index` in `release.json`.
+3. Repeat the tag, the push and step 2 for `docker.io/clevermischief/kit-and-bard` and `hub`. The image is already loaded.
+4. For a stable version, add the minor tag and `latest` at each registry with the same two commands, for example `:0.1` and `:latest`. A version with a hyphen gets its exact tag only. Read each tag back. Its `Digest` line must equal `index` in `release.json`.
 
    ```sh
-   skopeo inspect --raw "docker://ghcr.io/clevermischief/kit-and-bard:latest" | sha256sum
+   docker buildx imagetools inspect "ghcr.io/clevermischief/kit-and-bard:latest"
    ```
 
 5. Create the tag `v<version>` on the reviewed commit and push it. Check that it points to that commit.

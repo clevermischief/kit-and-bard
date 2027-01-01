@@ -8,6 +8,10 @@ does not replace any third-party license terms; preserve all required notices wh
 
 - **Card-scan WASM crate** (`crates/card-scan-wasm/`, zero external Rust crate dependencies) and
   compiled `web/src/lib/card-scan/wasm-bytes.gen.ts`: [Apache License 2.0](legal/licenses/Apache-2.0.txt).
+  The compiler links parts of the Rust standard library into the compiled module. The standard
+  library is under MIT or Apache-2.0 terms at the recipient's choice, with the exceptions the
+  pinned toolchain's own document names. `web/public/legal/third-party-web.txt` holds those
+  terms and the license files of the crates the standard library is built with.
   The TEBLID-256 pattern table (`crates/card-scan-wasm/src/patterns.rs`) adapts OpenCV contrib's
   `teblid.p256.hpp` parameter file to Rust tuples with precomputed integer thresholds, based on
   Iago Suárez, José M. Buenaposada, and Luis Baumela, *Revisiting Binary Local Image Description
@@ -20,23 +24,32 @@ does not replace any third-party license terms; preserve all required notices wh
 - **Common-password list** (`internal/backup/common-passwords.txt`, compiled into the server):
   passwords of 15 to 128 characters from two files of
   [SecLists](https://github.com/danielmiessler/SecLists), under the
-  [MIT License](legal/licenses/SecLists-MIT.txt).
+  [MIT License](legal/licenses/SecLists-MIT.txt). SecLists took the first file from
+  [Pwdb-Public](https://github.com/ignis-sec/Pwdb-Public), under its own
+  [MIT License](legal/licenses/Pwdb-Public-MIT.txt). It credits the second to the UK National
+  Cyber Security Centre.
 
 ## License texts
 
-Two tracked files hold the full license texts, and every build of the app serves them. Settings
-links to both.
+Four tracked files hold the full license texts, and every build of the app serves them. Settings
+links to all four.
+
+- [`web/public/legal/license.txt`](web/public/legal/license.txt) and
+  [`web/public/legal/notice.txt`](web/public/legal/notice.txt), served at `/legal/license.txt`
+  and `/legal/notice.txt`: copies of [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE), the terms of
+  Kit & Bard itself. The release image also holds both under `/usr/local/share/kitandbard/`.
 
 - [`web/public/legal/third-party-server.txt`](web/public/legal/third-party-server.txt), served at
   `/legal/third-party-server.txt`: the Go release, every module in `go.mod` and the
   common-password list.
 - [`web/public/legal/third-party-web.txt`](web/public/legal/third-party-web.txt), served at
   `/legal/third-party-web.txt`: every npm package the web build takes code, styles or fonts
-  from, and the card-scan pattern table.
+  from, the card-scan pattern table and the Rust standard library.
 
-After a change to `go.mod` or `web/package-lock.json`, run
+After a change to `go.mod`, `web/package-lock.json`, `LICENSE`, `NOTICE` or the Rust toolchain
+in `crates/card-scan-wasm/rust-toolchain.toml`, run
 `python deploy/dependency_notices.py write`. It copies each text from the Go module cache, the
-Go release and `web/node_modules`, and downloads nothing. `python deploy/dependency_notices.py check`
+Go release, `web/node_modules` and the pinned Rust toolchain, and downloads nothing. `python deploy/dependency_notices.py check`
 and `deploy/test_dependency_notices.py` fail when a pinned version has no text in these files
 or no row below. The web build stops when it loads a package that has no text.
 
@@ -107,15 +120,14 @@ The image build makes both programs from the inputs listed with their SHA-256 in
 | 7-Zip 26.05 | `/usr/local/bin/7zz`, the unchanged program from the official Linux archive | `/usr/local/share/7zip/`: `License.txt`, `copying.txt`, `unRarLicense.txt` |
 | Debian glibc `2.36-9+deb12u14` | The loader and the shared C libraries both programs load, copied from the pinned Debian builder image | `/usr/local/share/helpers/`: `glibc-copyright` and the GNU licence texts |
 | Debian gcc-12 `12.2.0-14+deb12u1` | `libgcc_s.so.1` and `libstdc++.so.6`, copied from the same builder image | `/usr/local/share/helpers/`: `GCC-copyright` and the GNU licence texts |
+| Debian ca-certificates `20250419~deb12u2` | `/etc/ssl/certs/ca-certificates.crt`, the certificate authority list copied unchanged from the same builder image. The list is Mozilla's, under the Mozilla Public License 2.0. | `/usr/local/share/helpers/ca-certificates-copyright`, which holds that licence |
 
 `/usr/local/share/helpers/NOTICE.md` in the image lists these components. `sources.sha256`
 beside it holds the SHA-256 of `helper-sources.zip`. That archive holds the source of all
-five components, the Debian patches and the build scripts. Each release includes it as a
-signed download. The release record names its SHA-256, and the release tools stop when the
-digest in an image differs from that archive.
-
-The image also holds the CA certificates of the builder image's Debian `ca-certificates`
-package at `/etc/ssl/certs/ca-certificates.crt`.
+six components, the Debian patches and the build scripts. Each
+[release](https://github.com/clevermischief/kit-and-bard/releases) includes it as a signed
+download, beside the source of Kit & Bard itself. The release record names its SHA-256, and
+the release tools stop when the digest in an image differs from that archive.
 
 ### Development image recipe (`deploy/Dockerfile`)
 

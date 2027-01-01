@@ -37,9 +37,12 @@ and `linux/arm64`, in one pinned Debian builder image.
 
 `helper-sources.zip` holds this directory, `deploy/package_helpers.py`, the image recipe,
 the root `LICENSE` and, in `deploy/helpers/inputs/`, every input except the two official
-7-Zip Linux archives. Those two hold programs. Their source is `7z2605-src.tar.xz`.
+7-Zip Linux archives. Those two hold programs. Their source is `7z2605-src.tar.xz`. One
+input belongs to neither program: the source of Debian's ca-certificates package, whose
+certificate list the image recipe copies to `/etc/ssl/certs/ca-certificates.crt`.
 
-A release has the archive among its files. To write it, and the helper programs for this
+Each [release](https://github.com/clevermischief/kit-and-bard/releases) has the archive
+among its files. To write it, and the helper programs for this
 computer's platform, without building the application, run this from the root of the
 source tree or of the extracted archive:
 

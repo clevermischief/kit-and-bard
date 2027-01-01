@@ -1,13 +1,15 @@
 """Write and check the license texts of the Go modules and npm packages Kit & Bard is built from.
 
-The app serves both files under /legal/ and links them from Settings.
+The app serves both files under /legal/ and links them from Settings, beside copies of its
+own LICENSE and NOTICE.
 
     python deploy/dependency_notices.py write    after go.mod or the web lockfile changed
     python deploy/dependency_notices.py check    the tracked files against the pinned versions
 
-`write` copies every text whole from the Go module cache, the Go release go.mod names and
-web/node_modules, or the Docker volume scripts/npm.sh keeps that folder in. It downloads
-nothing: a module or package that is not on this computer stops it.
+`write` copies every text whole from the Go module cache, the Go release go.mod names,
+web/node_modules or the Docker volume scripts/npm.sh keeps that folder in, and the Rust
+toolchain the card scanner pins. It downloads nothing: a module, package or toolchain that
+is not on this computer stops it.
 """
 
 from __future__ import annotations
@@ -25,10 +27,14 @@ import sys
 import tarfile
 import tempfile
 
+import rust_notices
+
 ROOT = Path(__file__).resolve().parent.parent
 SERVER = "web/public/legal/third-party-server.txt"
 WEB = "web/public/legal/third-party-web.txt"
 INVENTORY = "THIRD_PARTY_NOTICES.md"
+# Copies of the app's own terms, served beside the two files above.
+OWN = {"web/public/legal/license.txt": "LICENSE", "web/public/legal/notice.txt": "NOTICE"}
 BAR = "=" * 80
 GO_RELEASE, GO_MODULE, NPM, OTHER = (
     "Go standard library and runtime",
@@ -38,6 +44,9 @@ GO_RELEASE, GO_MODULE, NPM, OTHER = (
 )
 PASSWORDS = f"{OTHER}: common-password list from SecLists"
 PATTERNS = f"{OTHER}: card-scan pattern table from OpenCV contrib"
+RUST = f"{OTHER}: Rust standard library"
+PASSWORD_TEXTS = ("legal/licenses/SecLists-MIT.txt", "legal/licenses/Pwdb-Public-MIT.txt")
+PATTERN_TEXTS = ("legal/licenses/Apache-2.0.txt",)
 # A text shorter than this cannot be a whole license.
 SHORTEST = 400
 
@@ -106,9 +115,10 @@ Kit & Bard: license texts of third-party software in the web app
 
 The web app is built from the npm packages pinned in web/package-lock.json. This file
 holds the license files of every package the build takes code, styles or fonts from,
-and of the pattern table from another project that the card scanner is compiled with.
-Each text is copied whole from the named file of the package at the version shown.
-Where a text points to another file, it means a file of that package.
+and of two parts from other projects that the card scanner is compiled with: its
+pattern table and the Rust standard library. Each text is copied whole from the named
+file of the package at the version shown. Where a text points to another file, it
+means a file of that package.
 
 Kit & Bard itself is under AGPL-3.0-only. THIRD_PARTY_NOTICES.md in the source code
 lists every third-party part. deploy/dependency_notices.py writes this file.
@@ -118,6 +128,10 @@ internal/backup/common-passwords.txt is compiled into the server. It holds the
 passwords of 15 to 128 characters from two files of SecLists,
 Passwords/Common-Credentials/Pwdb_top-1000000.txt and
 100k-most-used-passwords-NCSC.txt (https://github.com/danielmiessler/SecLists).
+SecLists took the first from Pwdb-Public (https://github.com/ignis-sec/Pwdb-Public),
+where it is named ignis-1M.txt. The license of Pwdb-Public follows that of SecLists.
+The second is the list of the 100,000 most used passwords that SecLists credits to
+the UK National Cyber Security Centre (NCSC).
 """
 PATTERNS_NOTE = """\
 The card scanner in the web app is compiled from crates/card-scan-wasm. Its pattern
@@ -126,6 +140,14 @@ table, src/patterns.rs, holds the TEBLID-256 parameters of OpenCV contrib 4.x
 thresholds. The method is from Iago Suárez, José M. Buenaposada and Luis Baumela,
 Revisiting Binary Local Image Description for Resource Limited Devices,
 https://doi.org/10.1109/LRA.2021.3107024.
+"""
+RUST_NOTE = """\
+The card scanner in the web app is compiled from crates/card-scan-wasm with the Rust
+toolchain its rust-toolchain.toml pins. The compiler links parts of the Rust standard
+library into it. The texts below come from that toolchain's own files under
+share/doc/rust: what COPYRIGHT-library.html says about the standard library's own files,
+the license texts it names, and the license files it holds for each crate the standard
+library is built with for wasm32-unknown-unknown.
 """
 
 Files = list[tuple[str, str]]
@@ -205,8 +227,8 @@ def go_components(repo: Path, go_root: Path, module_cache: Path) -> list[Compone
             raise ValueError(f"{module} {version_name} is not in the Go module cache")
         files = license_files(folder, nested=True)
         found.append((f"{GO_MODULE}: {module} {version_name}", "", files))
-    passwords = "legal/licenses/SecLists-MIT.txt"
-    found.append((PASSWORDS, PASSWORDS_NOTE, [(passwords, read(repo / passwords))]))
+    texts = [(name, read(repo / name)) for name in PASSWORD_TEXTS]
+    found.append((PASSWORDS, PASSWORDS_NOTE, texts))
     return found
 
 
@@ -218,7 +240,13 @@ def locked_versions(repo: Path, packages: tuple[str, ...]) -> dict[str, str]:
     return {name: lock[f"node_modules/{name}"]["version"] for name in packages}
 
 
-def npm_components(repo: Path, node_modules: Path, packages: tuple[str, ...]) -> list[Component]:
+def rust_title(repo: Path) -> str:
+    return f"{RUST} {rust_notices.pinned(repo)} in the card scanner"
+
+
+def npm_components(
+    repo: Path, node_modules: Path, rust: Path, packages: tuple[str, ...]
+) -> list[Component]:
     found: list[Component] = []
     for name, version in sorted(locked_versions(repo, packages).items()):
         folder = node_modules / name
@@ -227,8 +255,9 @@ def npm_components(repo: Path, node_modules: Path, packages: tuple[str, ...]) ->
         if installed != version:
             raise ValueError(f"{folder} holds {installed}, and the lockfile pins {version}")
         found.append((f"{NPM}: {name} {version}", "", license_files(folder, nested=False)))
-    patterns = "legal/licenses/Apache-2.0.txt"
-    found.append((PATTERNS, PATTERNS_NOTE, [(patterns, read(repo / patterns))]))
+    texts = [(name, read(repo / name)) for name in PATTERN_TEXTS]
+    found.append((PATTERNS, PATTERNS_NOTE, texts))
+    found.append((rust_title(repo), RUST_NOTE, rust_notices.files(rust)))
     return found
 
 
@@ -311,13 +340,24 @@ def write_server(repo: Path, go_root: Path, module_cache: Path) -> None:
     (repo / SERVER).write_bytes(text.encode())
 
 
-def write_web(repo: Path, node_modules: Path, packages: tuple[str, ...] = NPM_PACKAGES) -> None:
-    text = render(WEB_INTRO, npm_components(repo, node_modules, packages))
+def write_web(
+    repo: Path, node_modules: Path, rust: Path, packages: tuple[str, ...] = NPM_PACKAGES
+) -> None:
+    text = render(WEB_INTRO, npm_components(repo, node_modules, rust, packages))
     (repo / WEB).parent.mkdir(parents=True, exist_ok=True)
     (repo / WEB).write_bytes(text.encode())
 
 
-def compare(repo: Path, name: str, expected: set[str], copies: dict[str, str]) -> list[str]:
+def write_own(repo: Path) -> None:
+    """The app's own terms, as the app serves them."""
+    for served, source in OWN.items():
+        (repo / served).parent.mkdir(parents=True, exist_ok=True)
+        (repo / served).write_bytes(read(repo / source).encode())
+
+
+def compare(
+    repo: Path, name: str, expected: set[str], copies: dict[str, tuple[str, ...]]
+) -> list[str]:
     """Titles that are missing, left over or cut short, and copies that no longer agree."""
     if not (repo / name).is_file():
         return [f"{name} is missing"]
@@ -335,9 +375,10 @@ def compare(repo: Path, name: str, expected: set[str], copies: dict[str, str]) -
         for title, files in sorted(held.items())
         if sum(len(text.strip()) for text in files.values()) < SHORTEST
     ]
-    for title, source in copies.items():
-        if title in held and held[title].get(source) != read(repo / source):
-            found.append(f"{name}: the text for {title} differs from {source}")
+    for title, sources in copies.items():
+        for source in sources:
+            if title in held and held[title].get(source) != read(repo / source):
+                found.append(f"{name}: the text for {title} differs from {source}")
     return found
 
 
@@ -346,13 +387,19 @@ def problems(repo: Path = ROOT, packages: tuple[str, ...] = NPM_PACKAGES) -> lis
     release, modules = go_requirements(read(repo / "go.mod"))
     server = {f"{GO_RELEASE}: go{release}", PASSWORDS}
     server |= {f"{GO_MODULE}: {module} {version}" for module, version in modules}
-    found = compare(repo, SERVER, server, {PASSWORDS: "legal/licenses/SecLists-MIT.txt"})
+    found = compare(repo, SERVER, server, {PASSWORDS: PASSWORD_TEXTS})
     try:
         versions = locked_versions(repo, packages)
     except ValueError as error:
         return [*found, str(error)]
-    web = {PATTERNS} | {f"{NPM}: {name} {version}" for name, version in versions.items()}
-    found += compare(repo, WEB, web, {PATTERNS: "legal/licenses/Apache-2.0.txt"})
+    web = {PATTERNS, rust_title(repo)}
+    web |= {f"{NPM}: {name} {version}" for name, version in versions.items()}
+    found += compare(repo, WEB, web, {PATTERNS: PATTERN_TEXTS})
+    found += [
+        f"{served} is not a copy of {source}"
+        for served, source in OWN.items()
+        if not (repo / served).is_file() or read(repo / served) != read(repo / source)
+    ]
     runtime = json.loads(read(repo / "web/package.json")).get("dependencies", {})
     found += [
         f"web/package.json depends on {name}, which NPM_PACKAGES does not list"
@@ -379,7 +426,9 @@ def main() -> int:
                 if not (node_modules / NPM_PACKAGES[0] / "package.json").is_file():
                     node_modules = Path(scratch)
                     copy_from_volume(ROOT, NPM_PACKAGES, node_modules)
-                write_web(ROOT, node_modules)
+                write_web(ROOT, node_modules, rust_notices.installed(ROOT))
+        if args.action == "write":
+            write_own(ROOT)
         found = problems()
     except (ValueError, OSError, subprocess.SubprocessError) as error:
         print(f"ERROR: {error}", file=sys.stderr)
@@ -387,7 +436,7 @@ def main() -> int:
     for line in found:
         print(f"ERROR: {line}", file=sys.stderr)
     if not found:
-        print(f"{SERVER} and {WEB} agree with go.mod and web/package-lock.json.")
+        print(f"{SERVER} and {WEB} agree with the pinned versions.")
     return 1 if found else 0
 
 

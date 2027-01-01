@@ -22,8 +22,18 @@
       {m.about_source_link()}
     </a>
   </p>
-  <!-- Both files are part of this installation, so they open without the internet. -->
+  <!-- All four files are part of this installation, so they open without the internet. -->
   <ul class="licenses">
+    <li>
+      <a href="/legal/license.txt" target="_blank" rel="noopener">
+        {m.about_license_text()}
+      </a>
+    </li>
+    <li>
+      <a href="/legal/notice.txt" target="_blank" rel="noopener">
+        {m.about_notice_text()}
+      </a>
+    </li>
     <li>
       <a href="/legal/third-party-server.txt" target="_blank" rel="noopener">
         {m.about_licenses_server()}

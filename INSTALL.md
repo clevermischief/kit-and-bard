@@ -1,6 +1,6 @@
 # Install Kit & Bard
 
-The container targets Linux on AMD64 and ARM64. You need Docker with Compose, persistent storage, and a browser. Use a new folder for a new installation. For an existing installation, follow [upgrades and recovery](docs/public/operations.md).
+The container targets Linux on AMD64. An ARM64 image is included as an alpha: it is built and smoke-tested under emulation only, and this release image has not been run on ARM64 hardware. You need Docker with Compose, persistent storage, and a browser. Use a new folder for a new installation. For an existing installation, follow [upgrades and recovery](docs/public/operations.md).
 
 ## Verify a release
 
@@ -31,7 +31,7 @@ The image signature is a file in the release. It has no entry in a public transp
 
 ## Start the server
 
-For the release candidate, follow the [local build steps](README.md#run-it-locally). If you already have a verified release image, copy [compose.yaml](deploy/public/compose.yaml) and [.env.example](deploy/public/.env.example) into an empty folder. Rename the example to `.env` and set `KB_IMAGE` to the pinned reference that the [release check](#verify-a-release) prints for GHCR or Docker Hub.
+Copy [compose.yaml](deploy/public/compose.yaml) and [.env.example](deploy/public/.env.example) into an empty folder. Rename the example to `.env` and set `KB_IMAGE` to the pinned reference that the [release check](#verify-a-release) prints for GHCR or Docker Hub. To build the image from the source instead, follow the [local build steps](README.md#run-it-locally).
 
 Keep the folder name stable. Compose uses it to locate the `household` volume, which holds your data and master key. Set these values in `.env` before starting or changing the service.
 

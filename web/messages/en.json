@@ -3264,6 +3264,8 @@
   "about_heading": "About Kit & Bard",
   "about_license": "Open-source software under {license}.",
   "about_source_link": "View corresponding source code",
+  "about_license_text": "License of Kit & Bard",
+  "about_notice_text": "Copyright notice of Kit & Bard",
   "about_licenses_server": "Licenses of third-party software in the server",
   "about_licenses_web": "Licenses of third-party software in the web app",
   "support_summary_heading": "Support summary",

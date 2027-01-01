@@ -16,6 +16,8 @@ test "$(dpkg-query -W -f='${Version}' libc6)" = '2.36-9+deb12u14'
 for pkg in libgcc-s1 libstdc++6; do
     test "$(dpkg-query -W -f='${Version}' "$pkg")" = '12.2.0-14+deb12u1'
 done
+# The image recipe copies this package's certificate list into the image.
+test "$(dpkg-query -W -f='${Version}' ca-certificates)" = '20250419~deb12u2'
 
 cd /work
 python3 -m tarfile -e "$inputs/7z2605-linux-$arch.tar.xz" seven
@@ -34,9 +36,10 @@ cp lame-3.100/debian/copyright "$info/LAME-copyright"
 cp /usr/share/common-licenses/{GPL-2,GPL-3,LGPL-2,LGPL-2.1,LGPL-3} "$info/"
 cp /usr/share/doc/libc6/copyright "$info/glibc-copyright"
 cp /usr/share/doc/gcc-12-base/copyright "$info/GCC-copyright"
+cp /usr/share/doc/ca-certificates/copyright "$info/ca-certificates-copyright"
 cp "$recipe"/{NOTICE.md,inputs.sha256} "$info/"
 cp "$2" "$info/sources.sha256"
-dpkg-query -W libc6 gcc-12-base libgcc-s1 libstdc++6 > "$info/packages.txt"
+dpkg-query -W libc6 gcc-12-base libgcc-s1 libstdc++6 ca-certificates > "$info/packages.txt"
 
 install -m 0555 "$loader" "$root$loader"
 for file in libc.so.6 libm.so.6 libpthread.so.0 libgcc_s.so.1 libstdc++.so.6; do

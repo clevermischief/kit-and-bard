@@ -3990,12 +3990,40 @@ internal/backup/common-passwords.txt is compiled into the server. It holds the
 passwords of 15 to 128 characters from two files of SecLists,
 Passwords/Common-Credentials/Pwdb_top-1000000.txt and
 100k-most-used-passwords-NCSC.txt (https://github.com/danielmiessler/SecLists).
+SecLists took the first from Pwdb-Public (https://github.com/ignis-sec/Pwdb-Public),
+where it is named ignis-1M.txt. The license of Pwdb-Public follows that of SecLists.
+The second is the list of the 100,000 most used passwords that SecLists credits to
+the UK National Cyber Security Centre (NCSC).
 
 ---- file: legal/licenses/SecLists-MIT.txt ----
 
 MIT License
 
 Copyright (c) 2018 Daniel Miessler
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---- file: legal/licenses/Pwdb-Public-MIT.txt ----
+
+MIT License
+
+Copyright (c) 2020 Ata Hakçıl
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

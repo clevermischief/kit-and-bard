@@ -13169,6 +13169,22 @@
       ],
       "screenshots": []
     },
+    "web.about_license_text": {
+      "description": "Link in the About section. It opens a plain-text file, served by this installation, with the full license of Kit & Bard itself. License means the terms the software is shared under. Kit & Bard is the product name and stays as it is.",
+      "glossary": [],
+      "locations": [
+        "web/src/lib/components/AboutCard.svelte"
+      ],
+      "screenshots": []
+    },
+    "web.about_notice_text": {
+      "description": "Link in the About section. It opens a short plain-text file, served by this installation, that names who holds the copyright in Kit & Bard, its license and that it comes without warranty. Kit & Bard is the product name and stays as it is.",
+      "glossary": [],
+      "locations": [
+        "web/src/lib/components/AboutCard.svelte"
+      ],
+      "screenshots": []
+    },
     "web.about_licenses_server": {
       "description": "Link in the About section. It opens a plain-text file, served by this installation, with the license texts of the software from other projects that the server program is built from. License means the terms a piece of software is shared under.",
       "glossary": [
