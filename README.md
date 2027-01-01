@@ -29,6 +29,7 @@ You can start a Studio draft immediately. To control a player or publish a card,
 - [Installation and network access](INSTALL.md) · [Players and Studio](docs/public/players-and-studio.md) · [Backups and recovery](docs/public/operations.md)
 - [Privacy](PRIVACY.md) · [Security reports](SECURITY.md) · [Changes](CHANGELOG.md)
 - [Architecture](ARCHITECTURE.md) · [Development](docs/public/development.md) · [Contributing](CONTRIBUTING.md) · [Releasing](RELEASING.md)
+- Container image: [GitHub Container Registry](https://github.com/clevermischief/kit-and-bard/pkgs/container/kit-and-bard) · [Docker Hub](https://hub.docker.com/r/clevermischief/kit-and-bard). [Verify a release](INSTALL.md#verify-a-release) before you start it.
 - [Weekly check-in receiver](https://github.com/clevermischief/kit-and-bard-checkin) — public, open-source (`MIT`) Cloudflare Worker for the optional, off-by-default anonymous weekly check-in described in [PRIVACY.md](PRIVACY.md).
 
 ## License
