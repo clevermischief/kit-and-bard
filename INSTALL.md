@@ -4,7 +4,7 @@ The container targets Linux on AMD64. An ARM64 image is included as an alpha: it
 
 ## Verify a release
 
-Check a release before the first start and before each upgrade. You need Python 3.11 or newer, OpenSSH and [Cosign 3.1.7](https://github.com/sigstore/cosign/releases/tag/v3.1.7). Stop if any step fails.
+Check a release before the first start and before each upgrade. You need Python 3.11 or newer, OpenSSH and [Cosign 3.1.7](https://github.com/sigstore/cosign/releases/tag/v3.1.7). Stop if any step fails. On Windows, run the commands in Git Bash and use `python` in place of `python3`.
 
 1. Get the release signers file from the [release signing key page](https://kitandbard.com/release-key/) and save it as `kitandbard_allowed_signers`. It holds one line: `kitandbard-release`, a space and the public key. Print its fingerprint with `ssh-keygen -l -f kitandbard_allowed_signers` and compare it with the fingerprint in the release notes on GitHub. Do this once, and again if the key ever changes.
 2. Download all files of one release into a new folder, next to the signers file. Check the source archive and unpack it.
@@ -13,12 +13,12 @@ Check a release before the first start and before each upgrade. You need Python 
    file=kit-and-bard-0.1.0-src.tar.gz
    ssh-keygen -Y verify -f kitandbard_allowed_signers -I kitandbard-release \
      -n release@kitandbard.com -s "$file.sha256.sig" < "$file.sha256" &&
-     sha256sum "$file" | cmp - "$file.sha256" &&
+     sha256sum "$file" | tr '*' ' ' | cmp - "$file.sha256" &&
      tar -xzf "$file"
    ```
 
-   Use the same command with `file=helper-sources.zip` for the sources of the FFmpeg and 7-Zip programs in the image. Leave out the last line.
-3. Check the image with the verifier from the archive. Use `hub` in place of `ghcr` for Docker Hub. Both hold the same image.
+   Use the same command with `file=helper-sources.zip` for the sources of the FFmpeg and 7-Zip programs in the image. Leave out the last line and the `&&` before it. The `tr` step replaces the `*` that `sha256sum` writes before the file name on Windows.
+3. Check the image with the verifier from the archive. Use `hub` in place of `ghcr` for Docker Hub. Both hold the same image. If `cosign` is not on your `PATH`, add `--cosign` and the path of the Cosign program.
 
    ```sh
    python3 -I -B kit-and-bard-0.1.0/deploy/release/verify_image.py ghcr . \
