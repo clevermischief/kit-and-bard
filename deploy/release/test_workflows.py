@@ -10,10 +10,34 @@ OWN = "github.repository == 'clevermischief/kit-and-bard'"
 # An action is named by the full commit it was reviewed at. A tag or a branch can move.
 # The comment names the exact version whose tag is that commit, so a pin can be checked.
 PINNED = re.compile(r"[\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d+\.\d+\.\d+")
+# GitHub has deprecated Node.js 20 for actions. By its release notes, each action below runs
+# on Node.js 24 from this major version on. An action joins the list when it is first used.
+NODE24 = {
+    "actions/checkout": 5,
+    "actions/setup-go": 6,
+    "actions/setup-node": 5,
+    "actions/setup-python": 6,
+    "actions/upload-artifact": 6,
+    "docker/build-push-action": 7,
+    "docker/setup-buildx-action": 4,
+    "docker/setup-qemu-action": 4,
+    "gitleaks/gitleaks-action": 3,
+    "golangci/golangci-lint-action": 9,
+}
 
 
 def uses(text):
     return re.findall(r"(?m)^\s*(?:- )?uses:\s*(.+)$", text)
+
+
+def behind(action):
+    """Why a pinned action would not run on Node.js 24, or nothing."""
+    name, major = re.fullmatch(r"([^@]+)@[0-9a-f]{40} # v(\d+)\.\d+\.\d+", action).groups()
+    if name not in NODE24:
+        return f"{name} is not in the list of actions checked for Node.js 24"
+    if int(major) < NODE24[name]:
+        return f"{name} runs on Node.js 24 from v{NODE24[name]}, not v{major}"
+    return None
 
 
 class WorkflowTests(unittest.TestCase):
@@ -32,19 +56,33 @@ class WorkflowTests(unittest.TestCase):
                     self.assertRegex(action, f"^{PINNED.pattern}$")
 
     def test_the_pin_rule_refuses_a_tag_a_branch_a_short_commit_and_a_loose_version(self):
-        commit = "11d5960a326750d5838078e36cf38b85af677262"
-        self.assertTrue(PINNED.fullmatch(f"actions/checkout@{commit} # v4.4.0"))
+        commit = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+        self.assertTrue(PINNED.fullmatch(f"actions/checkout@{commit} # v7.0.1"))
         for moving in (
-            "actions/checkout@v4",
+            "actions/checkout@v7",
             "actions/checkout@main",
-            f"actions/checkout@{commit[:12]} # v4.4.0",
+            f"actions/checkout@{commit[:12]} # v7.0.1",
             f"actions/checkout@{commit}",
-            f"actions/checkout@{commit} # v4",
-            f"actions/checkout@{commit} # v4, after v4.4.0",
+            f"actions/checkout@{commit} # v7",
+            f"actions/checkout@{commit} # v7, after v7.0.1",
         ):
             with self.subTest(moving):
                 self.assertIsNone(PINNED.fullmatch(moving))
         self.assertEqual(uses("      - uses: a/b@v1\n        uses: c/d@v2\n"), ["a/b@v1", "c/d@v2"])
+
+    def test_every_action_runs_on_node_24(self):
+        for name, text in self.texts.items():
+            for action in uses(text):
+                with self.subTest(workflow=name, action=action):
+                    self.assertIsNone(behind(action))
+
+    def test_the_node_rule_refuses_an_older_major_version_and_an_unlisted_action(self):
+        commit = "3d3c42e5aac5ba805825da76410c181273ba90b1"
+        self.assertIsNone(behind(f"actions/checkout@{commit} # v7.0.1"))
+        self.assertIsNone(behind(f"actions/checkout@{commit} # v5.0.0"))
+        self.assertIn("from v5, not v4", behind(f"actions/checkout@{commit} # v4.4.0"))
+        self.assertIn("from v6, not v5", behind(f"actions/upload-artifact@{commit} # v5.0.0"))
+        self.assertIn("not in the list", behind(f"example/new-action@{commit} # v1.0.0"))
 
     def test_no_workflow_can_write_or_name_a_secret_of_its_own(self):
         for name, text in self.texts.items():
