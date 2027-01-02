@@ -100,7 +100,7 @@ jobs:
           actual=$(docker run --rm --platform linux/${{ matrix.arch }} kitandbard-smoke:${{ matrix.arch }} --version)
           test "$actual" = "${{ needs.prepare.outputs.version }}"
           docker run --rm --platform linux/${{ matrix.arch }} --entrypoint /usr/local/bin/7zz kitandbard-smoke:${{ matrix.arch }} i >/dev/null
-          docker run --rm --platform linux/${{ matrix.arch }} --entrypoint /usr/local/bin/ffmpeg kitandbard-smoke:${{ matrix.arch }} -version | head -n 2
+          docker run --rm --platform linux/${{ matrix.arch }} --entrypoint /usr/local/bin/ffmpeg kitandbard-smoke:${{ matrix.arch }} -version | sed -n 1,2p
           for mods in "players,studio" "players" "studio"; do
             cid=$(docker run -d --platform linux/${{ matrix.arch }} \
               -e DATA_DIR=/data -e APP_MODULES="$mods" -e AUTH_MODE=admin -e PUBLIC_URL=http://localhost:8080 \

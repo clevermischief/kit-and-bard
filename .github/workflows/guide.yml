@@ -31,8 +31,8 @@ jobs:
           python-version: "3.13"
       - name: Show the tools a reader would use
         run: |
-          bash --version | head -n 1
-          sha256sum --version | head -n 1
+          bash --version | sed -n 1p
+          sha256sum --version | sed -n 1p
           ssh -V
           python --version
       - name: Fetch the signers file, the release files and Cosign

@@ -24,6 +24,9 @@ NODE24 = {
     "gitleaks/gitleaks-action": 3,
     "golangci/golangci-lint-action": 9,
 }
+# A step runs with pipefail. `head` leaves after its lines, and a command that is still
+# writing to it then ends with status 141, which fails the step now and then.
+EARLY = re.compile(r"\|\s*head\b")
 
 
 def uses(text):
@@ -83,6 +86,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn("from v5, not v4", behind(f"actions/checkout@{commit} # v4.4.0"))
         self.assertIn("from v6, not v5", behind(f"actions/upload-artifact@{commit} # v5.0.0"))
         self.assertIn("not in the list", behind(f"example/new-action@{commit} # v1.0.0"))
+
+    def test_no_command_pipes_into_head(self):
+        for name, text in self.texts.items():
+            with self.subTest(name):
+                self.assertNotRegex(text, EARLY)
+        self.assertRegex("          sha256sum --version | head -n 1\n", EARLY)
+        self.assertRegex("kitandbard-smoke:amd64 -version |head -2", EARLY)
+        self.assertNotRegex("          sha256sum --version | sed -n 1p\n", EARLY)
 
     def test_no_workflow_can_write_or_name_a_secret_of_its_own(self):
         for name, text in self.texts.items():
