@@ -14,17 +14,19 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The weekly run belongs to this repository. A copy or a fork does not repeat it.
 jobs:
   go-test:
     name: Go test & lint
+    if: github.event_name != 'schedule' || github.repository == 'clevermischief/kit-and-bard'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
           cache: true
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -40,17 +42,18 @@ jobs:
           GOFLAGS: "-buildvcs=false -tags=nodynamic"
         run: go test -race -count=1 '-gcflags=modernc.org/sqlite/lib=-race=false' -timeout 15m ./...
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v7
+        uses: golangci/golangci-lint-action@9fae48acfc02a90574d7c304a1758ef9895495fa # v7.0.1
         with:
           version: v2.15.0
           args: --build-tags nodynamic ./...
 
   web-check:
     name: Web static, l10n & unit tests
+    if: github.event_name != 'schedule' || github.repository == 'clevermischief/kit-and-bard'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "24"
           cache: npm
@@ -63,9 +66,10 @@ jobs:
 
   rust-wasm:
     name: Card-scan WASM crate
+    if: github.event_name != 'schedule' || github.repository == 'clevermischief/kit-and-bard'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install Rust toolchain
         working-directory: crates/card-scan-wasm
         run: |
@@ -79,13 +83,13 @@ jobs:
 
   security-scan:
     name: Vulnerability & secret scan
-    if: github.event_name == 'schedule' || github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'schedule' && github.repository == 'clevermischief/kit-and-bard')
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
       - name: Install and run govulncheck
@@ -93,7 +97,7 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
           govulncheck -tags nodynamic ./...
       - name: Secret scan (gitleaks)
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # The allowlist in .gitleaks.toml uses the [[allowlists]] form. The version this

@@ -1,0 +1,43 @@
+name: Install guide
+
+# Runs the release check of the install guide as it is written, on Linux and on Windows,
+# against the published release that the guide names. It reads public files only and
+# publishes nothing. Start it by hand after a release. It also runs once a week.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  verify-release:
+    name: Release check on ${{ matrix.os }}
+    # The weekly run belongs to this repository. A copy or a fork does not repeat it.
+    if: github.event_name != 'schedule' || github.repository == 'clevermischief/kit-and-bard'
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+      - name: Show the tools a reader would use
+        run: |
+          bash --version | head -n 1
+          sha256sum --version | head -n 1
+          ssh -V
+          python --version
+      - name: Fetch the signers file, the release files and Cosign
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -B deploy/release/guide_check.py fetch "$RUNNER_TEMP/guide"
+      - name: Run the guide's commands as written
+        run: python -B deploy/release/guide_check.py run "$RUNNER_TEMP/guide"

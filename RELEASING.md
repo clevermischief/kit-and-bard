@@ -2,6 +2,8 @@
 
 A maintainer builds, signs and publishes a release by hand, from their own computer. No release credential and no signing key is stored on GitHub. The [Release workflow](.github/workflows/release.yml) is a build-and-test check only. It cannot push an image, sign anything or create a release.
 
+The `main` branch holds the latest release and the fixes to it. Work on the next release arrives there when that release is made.
+
 ## What a release contains
 
 | File | Signed with |
@@ -54,7 +56,7 @@ If an SSH agent holds the release key, set `release_key` to the public key file 
 ## 1. Check the candidate
 
 1. Choose the exact public commit. Check [CI](.github/workflows/ci.yml), the [build and test results](docs/public/development.md), the [changelog](CHANGELOG.md), the [notices](THIRD_PARTY_NOTICES.md), [privacy](PRIVACY.md) and [security reporting](SECURITY.md). The first version heading in the changelog must be `## [<version>]`. Confirm the application version, the workspace versions and the Herald API version separately.
-2. Dispatch **Release** by hand for that commit with the version, without a leading `v`. It runs the offline checks of the [helper recipe](deploy/helpers/README.md) and of the release tools, builds the source archive, and builds and smoke-tests both platforms: the version output, 7-Zip, FFmpeg and startup in all three workspace configurations. ARM64 runs under emulation and takes much longer.
+2. Dispatch **Release** by hand for that commit with the version, without a leading `v`. It runs the offline checks of the [helper recipe](deploy/helpers/README.md) and of the release tools, builds the source archive, and builds and smoke-tests both platforms: the version output, 7-Zip, FFmpeg and startup in all three workspace configurations. It then runs the [upgrade check](deploy/release/upgrade_check.py): the published `latest` image starts on a new data folder and stops, and the candidate must start on that folder and report healthy. This shows that an upgrade starts. It does not compare the content. ARM64 runs under emulation and takes much longer.
 3. Each image build downloads the inputs of FFmpeg and 7-Zip listed in `deploy/helpers/inputs.sha256`, checks every SHA-256, and compiles with the network disabled. The run stops unless the SHA-256 of `helper-sources.zip` equals `/usr/local/share/helpers/sources.sha256` in the image.
 4. Rehearse a fresh [installation](INSTALL.md) and a [backup and recovery](docs/public/operations.md) with disposable data.
 
@@ -156,6 +158,7 @@ Every step in this section writes outside your computer. Do one at a time, check
 
 5. Create the tag `v<version>` on the reviewed commit and push it. Check that it points to that commit.
 6. Create the GitHub release as a draft with the eleven files, for example with `gh release create "v$version" --draft --verify-tag "$work/release"/*`. Put the [verification steps](INSTALL.md#verify-a-release) and the release key fingerprint in its notes. Download the files into a new folder, run `downloads.py verify` and the image verifier on that folder, then publish the draft. Mark a version with a hyphen as a prerelease.
+7. Start **Install guide** by hand. It runs the [release check of the install guide](INSTALL.md#verify-a-release) as written, on Linux and on Windows, against the published files and both registries. It also runs once a week. A failure means a reader who follows the guide is stopped, so fix the guide or the release before you announce it.
 
 Never move or delete an exact version tag. Fix a faulty release with a new version, then move the minor tag and `latest` to it. Announce only the locations that passed the recipient check.
 

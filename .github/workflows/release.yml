@@ -1,4 +1,6 @@
 name: Release
+# The version in the title lets a reader tell which check belongs to which release.
+run-name: Release ${{ inputs.version }}
 
 # A build-and-test check for a release candidate. It publishes nothing and signs nothing:
 # no registry sign-in, no image push, no signature and no GitHub release. A maintainer
@@ -24,7 +26,7 @@ jobs:
     outputs:
       version: ${{ steps.ver.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Require an exported source tree
         run: |
           if test -f tools/release_tree.py; then
@@ -49,7 +51,7 @@ jobs:
         run: |
           python3 -B deploy/release/downloads.py source \
             "${{ steps.ver.outputs.version }}" "$(git rev-parse HEAD)" dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-source
           path: dist/
@@ -63,11 +65,11 @@ jobs:
       matrix:
         arch: [amd64, arm64]
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       - name: Build single-arch image locally
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: deploy/Dockerfile.release
@@ -87,7 +89,7 @@ jobs:
           docker rm "$cid" >/dev/null
           cmp image-sources.sha256 helper-package/sources.sha256
       - if: matrix.arch == 'amd64'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-helper-sources
           path: |
@@ -117,3 +119,7 @@ jobs:
               exit 1
             fi
           done
+      - name: Start the candidate on the data of the published release
+        run: |
+          python3 -B deploy/release/upgrade_check.py kitandbard-smoke:${{ matrix.arch }} \
+            ghcr.io/clevermischief/kit-and-bard:latest --platform linux/${{ matrix.arch }}
